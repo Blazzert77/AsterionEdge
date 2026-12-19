@@ -59,11 +59,12 @@ public static class ShipSnapshot
 /// <summary>Invented frames for the simulator only. They are never used while Star Citizen data is shown.</summary>
 public static class DemoFrames
 {
-    public static readonly string[] Scenarios=["ON_FOOT","BOARD_SHIP","COMBAT","EXIT_SHIP","MISSILE","ATTACK","DAMAGE","QUANTUM"];
+    public static readonly string[] Scenarios=["ON_FOOT","BOARD_SHIP","COMBAT","EXIT_SHIP","MISSILE","ATTACK","DAMAGE","QUANTUM","HEAT"];
     public static Frame Make(string scenario)
     {
         var actor=new Actor{Health=new(92,100),Oxygen=new(87,100),Hunger=new(64,100),Thirst=new(21,100),BodyTemperature=new(37.1f,42),HeartRate=84,LocalGravity=.4f,Pressure=.3f,Locomotion=Locomotion.OnFoot,Uec=1_284_500,HasLocation=true,Place="Calliope",Jurisdiction="microTech",HasEnvironment=true,OutsideTemperature=-42,Breathable=false,Contract=new(){Title="Livraison de démonstration",Objective="Livrer les caisses",Giver="Covalex",Done=1,Total=3}};
         var f=new Frame{Phase=GamePhase.InGame,Actor=actor,Shard="SIMULATION",Fps=72,ServerFps=29,HasDebug=true};
+        if(scenario=="HEAT"){actor.OutsideTemperature=58;actor.Breathable=true;return f;}
         if(scenario is "ON_FOOT" or "EXIT_SHIP")return f;
         bool hurt=scenario is "COMBAT" or "ATTACK" or "MISSILE";
         actor.Locomotion=Locomotion.Seated;actor.Role=CrewRole.Pilot;actor.Mode=scenario=="COMBAT"?OperatorMode.Combat:OperatorMode.Flight;actor.Place="Orbite de microTech";
@@ -77,7 +78,7 @@ public static class DemoFrames
             Coupled=new(true,true),Esp=new(true,true),Gravity=new(true,true),GSafe=new(true,true),SpeedLimiter=new(true,false),Proximity=new(true,true),
             Speed=hurt?218:164,Hydrogen=hurt?.61f:.78f,QuantumFuel=scenario=="QUANTUM"?.52f:.64f,Altitude=12400,Heading=274,GForce=new(hurt?6.2f:1.1f,8),Boost=hurt?.22f:1,
             Quantum=new(){State=scenario=="QUANTUM"?QuantumState.Traveling:QuantumState.Idle,Destination=scenario=="QUANTUM"?"Port Tressler":null,EtaSeconds=scenario=="QUANTUM"?102:null,RemainingMeters=scenario=="QUANTUM"?18.6e9:null}};
-        f.Weapons=new(){Decoys=hurt?22:24,Noises=hurt?7:8,Items=[new("Canon gauche",true,true),new("Canon droit",true,true),new("Nez gauche",true,true),new("Nez droit",!hurt,!hurt)]};
+        f.Weapons=new(){Decoys=hurt?22:24,Noises=hurt?7:8,Items=[new("CF-337 Panther",true,true),new("CF-337 Panther",true,true),new("CF-227 Badger",true,true),new("CF-227 Badger",!hurt,!hurt)]};
         return f;
     }
     public static void Press(Frame f,string id)

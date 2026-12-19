@@ -81,11 +81,14 @@ Test("Alerts: a lamp already lit at boarding or on the pad raises nothing until 
  long t=0;var c=new CockpitLogic(()=>t);var f=DemoFrames.Make("BOARD_SHIP");f.Vehicle!.Lamps!["shld"]=Lamp.MinorOn;c.Update(f);t=5000;c.Update(f);Assert(c.Alerts.Count==0);
  f.Vehicle.Lamps["shld"]=Lamp.Nominal;c.Update(f);f.Vehicle.Lamps["shld"]=Lamp.MinorOn;c.Update(f);t=7000;c.Update(f);Assert(c.Alerts.Single().Id=="sys-shld");Assert(CockpitLogic.Explain(f.Vehicle,f.Weapons,"shld",false).Contains("générateur"));
  f.Vehicle.Landed=true;c.Update(f);Assert(c.Alerts.Count==0);});
-Test("Key profile: every binding is read back, unique and free in the game's defaults",()=>{
- var rows=Bindings.Parse(File.ReadAllText(Path.Combine(Path.GetDirectoryName(args[0])!,"Asterion.xml")));Assert(rows.Count()>=30);
- Assert(rows.All(b=>b.Status=="BOUND"&&KeyChord.TryParse(b.Input,out _)));Assert(rows.Select(b=>b.Input).Distinct().Count()==rows.Count());
- var defaults=File.ReadAllText(Path.Combine(Path.GetDirectoryName(args[0])!,"4.10-default-keyboard.json"));Assert(rows.All(b=>!defaults.Contains("\""+b.Input+"\"")));
- var catalog=File.ReadAllText(args[0]);Assert(rows.All(b=>catalog.Contains("\""+b.Action+"\"")));});
+Test("Key profile: keeps every player binding, adds free keys only, never a taken one",()=>{
+ const string own="<ActionMaps><ActionProfiles version='1' profileName='default'><options type='keyboard' instance='1' Product='Clavier'/><options type='joystick' instance='1'/><modifiers/><actionmap name='player_choice'><action name='pc_pit_inventory'><rebind input='kb1_tab'/></action></actionmap><actionmap name='spaceship_general'><action name='v_lock'><rebind input='js1_button4'/></action><action name='x'><rebind input='kb1_rctrl+np_1' multiTap='2'/></action></actionmap></ActionProfiles></ActionMaps>";
+ var want=Enumerable.Range(0,24).Select(i=>("spaceship_general","act"+i)).ToArray();string xml=KeyProfile.Build(own,want,["kb1_rctrl+np_2"]);var rows=Bindings.Parse(xml);
+ Assert(rows.Any(b=>b.Action=="pc_pit_inventory"&&b.Input=="kb1_tab")&&rows.Any(b=>b.Input=="js1_button4")&&xml.Contains("multiTap=\"2\"")&&xml.Contains("Product=\"Clavier\"")&&xml.Contains("joystick"));
+ var added=rows.Where(b=>b.Action.StartsWith("act")).ToArray();Assert(added.Length==24&&added.All(b=>b.Status=="BOUND")&&added.Select(b=>b.Input).Distinct().Count()==24);Assert(!added.Any(b=>b.Input is "kb1_rctrl+np_1" or "kb1_rctrl+np_2"));
+ Assert(xml.Split("name=\"spaceship_general\"").Length==2);Assert(Bindings.Parse(KeyProfile.Build(null,want,[])).Count==24);
+ var catalog=File.ReadAllText(args[0]);Assert(KeyProfile.Wanted.All(id=>catalog.Contains("\"id\": \""+id+"\"")));
+ try{KeyProfile.Build("<!DOCTYPE a [<!ENTITY x SYSTEM 'file:///s'>]><ActionMaps/>",want,[]);throw new Exception("DTD accepted");}catch(XmlException){}});
 Test("Missions: French and English notifications, objectives and endings",()=>{
  var b=new MissionBook();const string id="11111111-2222-3333-4444-555555555555",ob="aaaaaaaa-2222-3333-4444-555555555555";
  string N(string text,string o)=>$"<2026-12-19T08:40:00.000Z> [Notice] <SHUDEvent_OnNotification> Added notification \"{text}: \" [51] to queue. New queue size: 2, MissionId: [{id}], ObjectiveId: [{o}] [Team]";

@@ -12,13 +12,14 @@ public sealed class Engine : IDisposable
     public readonly object Gate=new();
     public readonly List<ActionSpec> Actions;
     readonly Dictionary<string,DefaultBindingSpec> defaultBindings;
-    public const string CurrentVersion = "0.4.0-beta.3";
+    public const string CurrentVersion = "0.4.0-beta.4";
     readonly ContextMachine machine=new();
     readonly CommandFeedback feedback=new();
     readonly LogTail tail=new();
     readonly Dictionary<string,string> official;
     readonly CockpitLogic cockpit=new();
     int officialRefusals;bool officialWorks;
+    bool keysReady;int missingKeys;
     public readonly TelemetryClient Telemetry;
     readonly MissionBook missions=new();
     object? lastShip;
@@ -48,19 +49,20 @@ public sealed class Engine : IDisposable
     string FindProfile()
     {
         if(!string.IsNullOrWhiteSpace(Config.BindingProfile) && File.Exists(Config.BindingProfile)) return Config.BindingProfile;
+        // What the game really uses comes first; an export is only a copy and can be out of date.
+        string live=Path.Combine(BranchPath,"USER","Client","0","Profiles","default","actionmaps.xml");
+        if(File.Exists(live))return live;
         string mappings=Path.Combine(BranchPath,"USER","Client","0","Controls","Mappings");
-        string preferred=Path.Combine(mappings,"layout_asterion_exported.xml");
-        if(File.Exists(preferred)) return preferred;
         try
         {
             if(Directory.Exists(mappings))
             {
-                var exported=Directory.GetFiles(mappings,"layout_*_exported.xml").OrderByDescending(File.GetLastWriteTimeUtc).FirstOrDefault();
+                var exported=Directory.GetFiles(mappings,"layout_*_exported.xml").Where(f=>!Path.GetFileName(f).Equals(KeyProfile.FileName,StringComparison.OrdinalIgnoreCase)).OrderByDescending(File.GetLastWriteTimeUtc).FirstOrDefault();
                 if(exported!=null)return exported;
             }
         }
         catch(IOException) { } catch(UnauthorizedAccessException) { }
-        return Path.Combine(BranchPath,"USER","Client","0","Profiles","default","actionmaps.xml");
+        return live;
     }
     public Engine(Config config)
     {
@@ -171,8 +173,37 @@ public sealed class Engine : IDisposable
             catch(Exception e) when(e is IOException or System.Xml.XmlException or UnauthorizedAccessException) { BindingError=e.Message; Log.Write("Bindings unreadable"); }
             Build="Unavailable";
             try { using var j=JsonDocument.Parse(File.ReadAllText(Path.Combine(BranchPath,"build_manifest.id"))); Build=j.RootElement.GetProperty("Data").GetProperty("Version").GetString()??"Unavailable"; }catch(Exception e) when(e is IOException or JsonException or KeyNotFoundException or UnauthorizedAccessException) { }
+            PrepareKeys();
         }
         Changed?.Invoke();
+    }
+    ActionSpec[] MissingKeys()=>KeyProfile.Wanted.Select(id=>Actions.FirstOrDefault(a=>a.Id==id)).OfType<ActionSpec>().Where(a=>Resolve(a) is {Input:"",Source:"NON LIÉ" or "AUCUN BINDING CLAVIER"}).ToArray();
+    /// <summary>
+    /// Puts a ready-made profile in the game's import folder, next to the player's own exports, and keeps a copy of the current keys.
+    /// The game's files are never changed: the player loads the profile from Options &gt; Keybindings &gt; Control Profiles.
+    /// </summary>
+    void PrepareKeys()
+    {
+        keysReady=false;missingKeys=0;
+        if(string.IsNullOrWhiteSpace(Config.StarCitizenPath)||!Directory.Exists(BranchPath)||BindingError!=""&&File.Exists(Profile))return;
+        var missing=MissingKeys();missingKeys=missing.Length;if(missing.Length==0)return;
+        try
+        {
+            string? own=File.Exists(Profile)?File.ReadAllText(Profile):null;
+            string xml=KeyProfile.Build(own,missing.Select(a=>(a.Map,a.Action)),defaultBindings.Values.Select(d=>d.Input));
+            string folder=Path.Combine(BranchPath,"USER","Client","0","Controls","Mappings"),file=Path.Combine(folder,KeyProfile.FileName);
+            if(!File.Exists(file)||File.ReadAllText(file)!=xml)
+            {
+                if(own!=null)
+                {
+                    string saves=Path.Combine(Config.DataDir,"sauvegarde-touches");Directory.CreateDirectory(saves);
+                    File.WriteAllText(Path.Combine(saves,$"actionmaps-{Config.Branch}-{DateTime.Now:yyyy-MM-dd-HHmmss}.xml"),own);
+                }
+                Directory.CreateDirectory(folder);File.WriteAllText(file,xml);Log.Write($"Key profile written: {missing.Length} keys");
+            }
+            keysReady=true;
+        }
+        catch(Exception e) when(e is IOException or UnauthorizedAccessException or System.Xml.XmlException){Log.Write("Key profile not written: "+e.GetType().Name);}
     }
     public (string Input,int Press,string Source) Resolve(ActionSpec action)
     {
@@ -210,6 +241,7 @@ public sealed class Engine : IDisposable
             update=new { checkedRemote=Update.Checked,available=Update.Available,current=Update.CurrentVersion,latest=Update.LatestVersion,url=Update.Url,error=Update.Error },
             contextHint="Le canal du vaisseau indique une présence à bord présumée, pas la prise du siège pilote. Les états des équipements ne sont pas fournis par Game.log.",
             indicators=CommandFeedback.Definitions.Select(d=>new {d.Id,d.On,d.Off,state=feedback.Get(d.Id)}).ToArray(),
+            keys=new { ready=keysReady,missing=missingKeys },
             bindingCount=bindings.Count, defaultBindingCount=defaultBindings.Count, bindingError=BindingError,feed=feed.ToArray(),
             actions=Actions.Select(a=>{ var b=Resolve(a);bool direct=Official(a.Id)!=null;return new {a.Id,a.Label,a.Page,a.Dangerous,a.Evidence,a.MinimumPressMs,a.MaximumPressMs,official=direct,bound=direct||b.Input!="",input=b.Input,source=direct?"STAR CITIZEN":b.Source,pressMs=b.Press,stateKnown=false,indicator=CommandFeedback.Definitions.Any(d=>d.Id==a.Id)?feedback.Get(a.Id):null};}).ToArray()
         };
@@ -250,7 +282,7 @@ public sealed class Engine : IDisposable
             {
                 if(!DemoFrames.Scenarios.Contains(scenario))throw new ArgumentException("Unknown scenario");
                 Simulation=true;
-                bool aboard=scenario is not ("ON_FOOT" or "EXIT_SHIP");
+                bool aboard=scenario is not ("ON_FOOT" or "EXIT_SHIP" or "HEAT");
                 if(aboard)cockpit.Update(DemoFrames.Make("BOARD_SHIP"));
                 if(!aboard)lastShip=ShipSnapshot.Of(DemoFrames.Make("BOARD_SHIP"),DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
                 missions.Clear();missions.Apply(new("mission_note","",Mission:"Livraison de démonstration",MissionId:"demo-1"),"12:04");missions.Apply(new("mission_objective","Nouvel objectif : Livrer les caisses",MissionId:"demo-1"));
@@ -275,7 +307,7 @@ public sealed class Engine : IDisposable
             bool focused=!Config.RestoreFocusFromIcue||await WindowsInput.FocusGame();
             if(!focused)Log.Write("Focus not restored; foreground is "+WindowsInput.ForegroundName());
             if(Official(id) is {} action&&await ExecuteOfficial(spec,action,KeyChord.TryParse(b.Input,out _)))return;
-            if(!KeyChord.TryParse(b.Input,out var chord))throw new InvalidOperationException("Aucune touche : importe le profil de touches Asterion dans Star Citizen");
+            if(!KeyChord.TryParse(b.Input,out var chord))throw new InvalidOperationException("Aucune touche : charge le profil de touches Asterion dans Star Citizen");
             if(!Running)throw new InvalidOperationException("Star Citizen is stopped");
             await WindowsInput.Send(chord,b.Press);
             lock(Gate){feedback.Sent(id);Add("Command sent: "+spec.Label,"INPUT · STATE UNKNOWN");}
@@ -304,7 +336,7 @@ public sealed class Engine : IDisposable
             case 4:throw new InvalidOperationException("Trop rapide, réessaie");
             case 7:throw new InvalidOperationException("Le jeu bloque cette commande (menu ou cinématique)");
             // FAILED: the game did nothing, so the player's own key can safely be pressed instead.
-            default:if(hasKey)return false;throw new InvalidOperationException("Le jeu refuse cette commande sans touche : importe le profil de touches Asterion");
+            default:if(hasKey)return false;throw new InvalidOperationException("Le jeu refuse cette commande sans touche : charge le profil de touches Asterion");
         }
     }
     public void SetIndicator(string json)
