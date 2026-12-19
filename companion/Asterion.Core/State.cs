@@ -4,7 +4,7 @@ using System.Diagnostics;
 namespace Asterion.Core;
 
 public enum Context { UNKNOWN, ON_FOOT, FLIGHT, GROUND_VEHICLE, MINING, SALVAGE }
-public record LogEvent(string Kind, string Message, Context? Context = null, string? Ship = null, string? Location = null, string? Mission = null, long? Amount = null, string? Shard = null);
+public record LogEvent(string Kind, string Message, Context? Context = null, string? Ship = null, string? Location = null, string? Mission = null, long? Amount = null, string? Shard = null, string? MissionId = null, string? ObjectiveId = null);
 public record LogRule(string Pattern, string LocalActor, Context Context, string? Ship = null);
 public static class GameLog
 {
@@ -18,9 +18,27 @@ public static class GameLog
     static readonly Regex TradeBuy = new(@"<CEntityComponentCommodityUIProvider::SendCommodityBuyRequest>.*?shopName\[([^\]]+)\].*?price\[([\d.]+)\]", RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(40));
     static readonly Regex TradeSell = new(@"<CEntityComponentCommodityUIProvider::SendCommoditySellRequest>.*?shopName\[([^\]]+)\].*?amount\[([\d.]+)\]", RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(40));
 
+    // Same shape in every game language: "<label> : <text>: " ... MissionId: [guid], ObjectiveId: [guid or empty]
+    static readonly Regex MissionNote = new(@"<SHUDEvent_OnNotification> Added notification ""(?<label>[^:""]{2,60}?)\s*:\s*(?<text>.{1,300}?)\s*:?\s*"" \[\d+\].*?MissionId: \[(?<m>[0-9a-fA-F-]{36})\], ObjectiveId: \[(?<o>[0-9a-fA-F-]{0,36})\]",RegexOptions.CultureInvariant,TimeSpan.FromMilliseconds(40));
+    static readonly Regex MissionEnd = new(@"<EndMission>.*?MissionId\[(?<m>[0-9a-fA-F-]{36})\].*?CompletionType\[(?<t>\w+)\]",RegexOptions.CultureInvariant,TimeSpan.FromMilliseconds(40));
+    /// <summary>Game texts may carry style tags such as &lt;EM4&gt;.</summary>
+    public static string Plain(string text)=>Regex.Replace(text,"</?[A-Za-z][A-Za-z0-9]{0,8}>","").Replace("\\n"," ").Trim();
+    const string NoMission="00000000-0000-0000-0000-000000000000";
     public static LogEvent? Parse(string line, IEnumerable<LogRule>? rules = null)
     {
         if (line.Length > 16_384) return null;
+        if(line.Contains("ObjectiveId: [",StringComparison.Ordinal))
+        {
+            var note=MissionNote.Match(line);
+            if(note.Success&&note.Groups["m"].Value!=NoMission)
+                {
+                string label=note.Groups["label"].Value.Trim(),text=Plain(note.Groups["text"].Value);
+                string kind=note.Groups["o"].Length>0?"mission_objective":label is "Nouvelle mission" or "Contract Accepted"?"mission_accepted":"mission_note";
+                return new(kind,label+" : "+text,Mission:text,MissionId:note.Groups["m"].Value,ObjectiveId:note.Groups["o"].Value);
+            }
+        }
+        var end=MissionEnd.Match(line);
+        if(end.Success)return end.Groups["t"].Value switch{"Complete"=>new("mission_complete","Mission terminée",MissionId:end.Groups["m"].Value),"Fail" or "Failed"=>new("mission_failed","Mission échouée",MissionId:end.Groups["m"].Value),_=>new("mission_abandon","Mission abandonnée",MissionId:end.Groups["m"].Value)};
         if (line.Contains("<SystemQuit>")) return new("session", "Arrêt de session détecté", Asterion.Core.Context.UNKNOWN);
         var channel=ShipChannel.Match(line);
         if(channel.Success)
@@ -78,6 +96,33 @@ public static class GameLog
             catch (RegexMatchTimeoutException) { }
         }
         return null;
+    }
+}
+public sealed class MissionEntry(string id,string title){public string Id{get;}=id;public string Title{get;set;}=title;public string State{get;set;}="active";public string Objective{get;set;}="";public string? Started{get;set;}}
+/// <summary>Contracts of the current game session, as Game.log reports them.</summary>
+public sealed class MissionBook
+{
+    readonly List<MissionEntry> entries=[];
+    public IReadOnlyList<MissionEntry> Entries=>entries;
+    public void Clear()=>entries.Clear();
+    public bool Apply(LogEvent e,string? time=null)
+    {
+        if(e.MissionId==null)return false;
+        var found=entries.FirstOrDefault(x=>x.Id==e.MissionId);
+        switch(e.Kind)
+        {
+            case "mission_accepted":case "mission_note":
+                if(found==null)entries.Insert(0,new(e.MissionId,e.Mission??"Mission"){Started=time});
+                break;
+            case "mission_objective":
+                if(found==null){found=new(e.MissionId,"Mission en cours"){Started=time};entries.Insert(0,found);}
+                found.Objective=e.Message;break;
+            default:
+                if(found==null)return false;
+                found.State=e.Kind switch{"mission_complete"=>"done","mission_failed"=>"failed",_=>"dropped"};break;
+        }
+        if(entries.Count>30)entries.RemoveAt(entries.Count-1);
+        return true;
     }
 }
 public sealed class ContextMachine

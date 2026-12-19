@@ -72,13 +72,32 @@ Test("Alerts: a shield must have been up before it can fall; switched off is not
  f.Vehicle.ShieldFaces=[1,1,1,1];c.Update(f);f.Vehicle.ShieldFaces=[0,1,1,1];c.Update(f);Assert(c.Alerts.Single().Title=="BOUCLIER AVANT TOMBÉ");
  f.Vehicle.Power!.ShieldGenerators=false;f.Vehicle.ShieldFaces=[0,0,0,0];c.Update(f);Assert(c.Alerts.Count==0,"power off");});
 Test("Alerts: short lamp flicker is ignored, missile comes first",()=>{
- long t=0;var c=new CockpitLogic(()=>t);var f=DemoFrames.Make("DAMAGE");c.Update(f);t=1000;c.Update(f);Assert(c.Alerts.Count==0);t=1600;c.Update(f);Assert(c.Alerts.Single().Title=="RADAR EN DÉFAUT");
+ long t=0;var c=new CockpitLogic(()=>t);var f=DemoFrames.Make("BOARD_SHIP");c.Update(f);f=DemoFrames.Make("DAMAGE");c.Update(f);t=1000;c.Update(f);Assert(c.Alerts.Count==0);t=1600;c.Update(f);Assert(c.Alerts.Single().Title=="RADAR : À VÉRIFIER");
  f.Vehicle!.Lamps!["misl"]=Lamp.MajorOn;c.Update(f);Assert(c.Alerts[0].Kind=="missile"&&c.Alerts.Count==2);});
 Test("Pages: sitting down in gun mode does not open combat, moving into it does",()=>{
  long t=0;var c=new CockpitLogic(()=>t);var f=DemoFrames.Make("COMBAT");c.Update(f);Assert(c.Page=="vol");f.Actor!.Mode=OperatorMode.Flight;c.Update(f);f.Actor.Mode=OperatorMode.Combat;c.Update(f);Assert(c.Page=="combat");
  f.Actor.Mode=OperatorMode.Flight;t=7000;c.Update(f);Assert(c.Page=="combat");t=9000;c.Update(f);Assert(c.Page=="vol");});
-Test("Power estimate: unknown until a reference order, bounded afterwards",()=>{
- var p=new PowerEstimate();p.Sent("weaponsUp");Assert(p.Values["weapons"]==null);p.Sent("balance");p.Sent("weaponsUp");Assert(p.Values["weapons"]==1);for(int i=0;i<9;i++)p.Sent("weaponsDown");Assert(p.Values["weapons"]==-3);p.Sent("ps");Assert(p.Values["shields"]==3&&p.Values["coolers"]==null);p.Reset();Assert(p.Values["shields"]==null);});
+Test("Alerts: a lamp already lit at boarding or on the pad raises nothing until it gets worse",()=>{
+ long t=0;var c=new CockpitLogic(()=>t);var f=DemoFrames.Make("BOARD_SHIP");f.Vehicle!.Lamps!["shld"]=Lamp.MinorOn;c.Update(f);t=5000;c.Update(f);Assert(c.Alerts.Count==0);
+ f.Vehicle.Lamps["shld"]=Lamp.Nominal;c.Update(f);f.Vehicle.Lamps["shld"]=Lamp.MinorOn;c.Update(f);t=7000;c.Update(f);Assert(c.Alerts.Single().Id=="sys-shld");Assert(CockpitLogic.Explain(f.Vehicle,f.Weapons,"shld",false).Contains("générateur"));
+ f.Vehicle.Landed=true;c.Update(f);Assert(c.Alerts.Count==0);});
+Test("Power: level set by the player, followed, remembered per ship",()=>{
+ var ship=new ShipPower();var p=new PowerEstimate();p.Board(ship);p.Sent("weaponsUp");Assert(p.Values["weapons"]==null);p.Set("weapons",1);p.Sent("weaponsUp");Assert(p.Values["weapons"]==2);for(int i=0;i<5;i++)p.Sent("weaponsDown");Assert(p.Values["weapons"]==0);
+ p.Set("engines",2);p.Sent("balance");Assert(p.Values["engines"]==null);p.Set("engines",3);p.Sent("enginesUp");p.Sent("balance");Assert(p.Values["engines"]==3);p.Sent("ps");Assert(p.Values["shields"]==null);p.Set("shields",5);p.Sent("shieldsDown");p.Sent("ps");Assert(p.Values["shields"]==5);
+ p.Board(new ShipPower());Assert(p.Values["engines"]==null);p.Board(ship);Assert(p.Values["engines"]==3&&p.Values["shields"]==5);
+ foreach(var (id,n) in new[]{("radar",1),("weapons",-1),("weapons",13)}){try{p.Set(id,n);throw new Exception("accepted");}catch(ArgumentException){}}});
+Test("Missions: French and English notifications, objectives and endings",()=>{
+ var b=new MissionBook();const string id="11111111-2222-3333-4444-555555555555",ob="aaaaaaaa-2222-3333-4444-555555555555";
+ string N(string text,string o)=>$"<2026-12-19T08:40:00.000Z> [Notice] <SHUDEvent_OnNotification> Added notification \"{text}: \" [51] to queue. New queue size: 2, MissionId: [{id}], ObjectiveId: [{o}] [Team]";
+ b.Apply(GameLog.Parse(N("Nouvelle mission :  Transport : petite charge",""))!,"09:40");Assert(b.Entries.Single().Title=="Transport : petite charge"&&b.Entries[0].State=="active");
+ b.Apply(GameLog.Parse(N("Nouvel objectif : Livrer 3 caisses",ob))!);Assert(b.Entries.Single().Objective.EndsWith("Livrer 3 caisses"));
+ b.Apply(GameLog.Parse($"<EndMission> Ending mission for player. MissionId[{id}] Player[x] PlayerId[1] CompletionType[Complete] Reason[y]")!);Assert(b.Entries[0].State=="done");
+ Assert(GameLog.Parse(N("Contract Accepted:  Cargo Haul",""))!.MissionId==id);Assert(GameLog.Parse(N("Zone d'armistice",ob).Replace(id,"00000000-0000-0000-0000-000000000000"))?.MissionId==null);});
+if(Environment.GetEnvironmentVariable("ASTERION_REAL_LOG") is {} real)
+{
+ var b=new MissionBook();foreach(var l in File.ReadLines(real)){var e=GameLog.Parse(l);if(e?.MissionId!=null)b.Apply(e);}
+ foreach(var m in b.Entries)Console.WriteLine($"   {m.State,-8} {m.Title} | {m.Objective}");
+}
 Test("Input: numeric keypad",()=>Assert(KeyChord.TryParse("kb1_lalt+np_8",out var k)&&k.ScanCodes.SequenceEqual(new ushort[]{56,72})));
 Console.WriteLine($"{passed} passed, {failed.Count} failed");return failed.Count==0?0:1;
 

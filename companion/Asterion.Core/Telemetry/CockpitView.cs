@@ -8,20 +8,21 @@ public static class CockpitView
     static bool? Out(Deploy? d)=>d switch{Deploy.Deployed or Deploy.Deploying=>true,Deploy.Retracted or Deploy.Retracting=>false,_=>null};
     static bool Moving(Deploy? d)=>d is Deploy.Deploying or Deploy.Retracting;
     static bool? On(Toggle? t)=>t==null?null:t.Active;
-    public static object Build(Frame? f,string link,string page,IReadOnlyList<Alert> alerts,IReadOnlyDictionary<string,int?> pips,float peakSpeed,bool actions)
+    public static object Build(Frame? f,string link,string page,IReadOnlyList<Alert> alerts,IReadOnlyDictionary<string,int?> pips,float peakSpeed,bool actions,object? lastShip=null,IReadOnlyList<MissionEntry>? missions=null)
     {
         var v=f?.Vehicle;var a=f?.Actor;var w=f?.Weapons;
         bool foot=v==null;
         return new{
             link,page,alerts,pips,officialActions=actions,
-            phase=f?.Phase.ToString(),shard=f?.Shard,fps=f?.Fps is {} fps?(int?)Math.Round(fps):null,
+            phase=f?.Phase.ToString(),shard=f?.Shard,fps=f?.Fps is {} fps?(int?)Math.Round(fps):null,serverFps=f?.ServerFps is {} sfps?(int?)Math.Round(sfps):null,debug=f?.HasDebug??false,
+            lastShip=foot?lastShip:null,missions=missions?.Select(m=>new{m.Id,m.Title,m.State,m.Objective,m.Started}).ToArray()??[],
             ship=v==null?null:new{
                 name=v.Name!=""?v.Name:v.ClassName,maker=v.Manufacturer,ground=v.Type is 2 or 3,landed=v.Landed,speed=F(v.Speed,0),peak=F(Math.Max(peakSpeed,v.Speed),0),
                 altitude=v.Altitude is {} alt?(double?)F(alt,0):null,radar=F(v.RadarAltitude,0),heading=F(v.Heading,0),g=v.GForce==null?(double?)null:F(v.GForce.Current),
                 hydrogen=v.HasFlight?R(v.Hydrogen):null,quantumFuel=R(v.QuantumFuel),boost=R(v.Boost),boostCritical=v.BoostCritical,
                 health=R(v.Health),faces=v.ShieldFaces.Select(x=>R(x)??0).ToArray(),shield=R(v.ShieldLevel),
                 lamps=v.Lamps==null?null:Lamps.Ids.ToDictionary(id=>id,id=>v.Lamps[id] switch{Lamp.Unknown=>"unknown",Lamp.Off=>"off",Lamp.Nominal=>"ok",Lamp.MinorFlashing or Lamp.MinorOn=>"minor",_=>"major"}),
-                lifeSupport=v.Power?.LifeSupport,
+                notes=v.Lamps==null?null:new[]{"pwr","wpn","thr","shld","cool","radr","qdrv"}.ToDictionary(id=>id,id=>CockpitLogic.Explain(v,w,id,a?.Armistice==true)),
                 weapons=w?.Items.Select(x=>new{x.Name,state=x.Ready?"ready":x.Powered?"blocked":"off"}).ToArray(),decoys=w?.Decoys,noises=w?.Noises,
                 quantum=v.Quantum==null?null:new{state=v.Quantum.State.ToString(),spool=R(v.Quantum.Spool),calibration=R(v.Quantum.Calibration),destination=v.Quantum.Destination,eta=v.Quantum.EtaSeconds is {} eta?(double?)F(eta,0):null,meters=v.Quantum.RemainingMeters}
             },
@@ -39,8 +40,19 @@ public static class CockpitView
             },
             place=a?.Place,jurisdiction=a?.Jurisdiction,armistice=a is{HasLocation:true}?(bool?)a.Armistice:null,crime=a?.CrimeStat,uec=a?.Uec,
             role=foot?null:a?.Role.ToString(),mode=a?.Mode?.ToString(),
-            contract=a?.Contract==null||a.Contract.Title==""?null:new{title=a.Contract.Title,objective=a.Contract.Objective,done=a.Contract.Done,total=a.Contract.Total}
+            contract=a?.Contract==null||a.Contract.Title==""?null:new{title=GameLog.Plain(a.Contract.Title),objective=GameLog.Plain(a.Contract.Objective),giver=a.Contract.Giver,endsAt=a.Contract.EndsAtUnixMs,done=a.Contract.Done,total=a.Contract.Total}
         };
+    }
+}
+
+/// <summary>What the cockpit last knew of the ship, kept when the player leaves the controls: the game then stops sending it.</summary>
+public static class ShipSnapshot
+{
+    public static object? Of(Frame f,long unixMs)
+    {
+        var v=f.Vehicle;if(v==null)return null;
+        return new{at=unixMs,name=v.Name!=""?v.Name:v.ClassName,health=v.Health,faces=v.ShieldFaces.ToArray(),hydrogen=v.HasFlight?(float?)v.Hydrogen:null,quantumFuel=v.QuantumFuel,doorsOpen=v.DoorsOpen,doorsLocked=v.DoorsLocked,lights=v.Lights,powered=v.Power?.Powerplants,engines=v.Power?.Engines,landed=v.Landed,place=f.Actor?.Place,
+            lamps=v.Lamps==null?null:Lamps.Ids.ToDictionary(id=>id,id=>v.Lamps[id] switch{Lamp.Unknown=>"unknown",Lamp.Off=>"off",Lamp.Nominal=>"ok",Lamp.MinorFlashing or Lamp.MinorOn=>"minor",_=>"major"})};
     }
 }
 
@@ -50,8 +62,8 @@ public static class DemoFrames
     public static readonly string[] Scenarios=["ON_FOOT","BOARD_SHIP","COMBAT","EXIT_SHIP","MISSILE","ATTACK","DAMAGE","QUANTUM"];
     public static Frame Make(string scenario)
     {
-        var actor=new Actor{Health=new(92,100),Oxygen=new(87,100),Hunger=new(64,100),Thirst=new(21,100),BodyTemperature=new(37.1f,42),HeartRate=84,LocalGravity=.4f,Pressure=.3f,Locomotion=Locomotion.OnFoot,Uec=1_284_500,HasLocation=true,Place="Calliope",Jurisdiction="microTech",HasEnvironment=true,OutsideTemperature=-42,Breathable=false,Contract=new(){Title="Livraison de démonstration",Objective="Livrer les caisses",Done=1,Total=3}};
-        var f=new Frame{Phase=GamePhase.InGame,Actor=actor,Shard="SIMULATION"};
+        var actor=new Actor{Health=new(92,100),Oxygen=new(87,100),Hunger=new(64,100),Thirst=new(21,100),BodyTemperature=new(37.1f,42),HeartRate=84,LocalGravity=.4f,Pressure=.3f,Locomotion=Locomotion.OnFoot,Uec=1_284_500,HasLocation=true,Place="Calliope",Jurisdiction="microTech",HasEnvironment=true,OutsideTemperature=-42,Breathable=false,Contract=new(){Title="Livraison de démonstration",Objective="Livrer les caisses",Giver="Covalex",Done=1,Total=3}};
+        var f=new Frame{Phase=GamePhase.InGame,Actor=actor,Shard="SIMULATION",Fps=72,ServerFps=29,HasDebug=true};
         if(scenario is "ON_FOOT" or "EXIT_SHIP")return f;
         bool hurt=scenario is "COMBAT" or "ATTACK" or "MISSILE";
         actor.Locomotion=Locomotion.Seated;actor.Role=CrewRole.Pilot;actor.Mode=scenario=="COMBAT"?OperatorMode.Combat:OperatorMode.Flight;actor.Place="Orbite de microTech";

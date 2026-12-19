@@ -27,7 +27,7 @@ public static class FrameDecoder
         {
             case 1:f.Phase=(GamePhase)r.Int();break;
             case 2:f.MenuOpen=r.Bool();break;
-            case 5:{var d=r.Message();string? id=null,name=null;while(d.Next())switch(d.Field){case 1:f.Fps=d.Float();break;case 10:id=d.Text();break;case 11:name=d.Text();break;default:d.Skip();break;}f.Shard=string.IsNullOrEmpty(name)?id:name;break;}
+            case 5:{f.HasDebug=true;var d=r.Message();string? id=null,name=null;while(d.Next())switch(d.Field){case 1:f.Fps=d.Float();break;case 8:{var sv=d.Message();f.ServerFps=0;while(sv.Next())if(sv.Field==1)f.ServerFps=sv.Float();else sv.Skip();break;}case 10:id=d.Text();break;case 11:name=d.Text();break;default:d.Skip();break;}f.Shard=string.IsNullOrEmpty(name)?id:name;break;}
             default:r.Skip();break;
         }
     }
@@ -107,7 +107,7 @@ public static class FrameDecoder
         while(r.Next())switch(r.Field)
         {
             case 1:revision=r.Int();break;
-            case 2:{var d=r.Message();details=new();while(d.Next())switch(d.Field){case 2:details.Title=d.Text();break;case 4:{var o=d.Message();while(o.Next())if(o.Field==1)details.Objective=o.Text();else o.Skip();break;}case 5:details.Done=d.Int();break;case 6:details.Total=d.Int();break;case 7:details.EndsAtUnixMs=d.Long();break;default:d.Skip();break;}break;}
+            case 2:{var d=r.Message();details=new();while(d.Next())switch(d.Field){case 2:details.Title=d.Text();break;case 3:details.Giver=d.Text();break;case 4:{var o=d.Message();while(o.Next())if(o.Field==1)details.Objective=o.Text();else o.Skip();break;}case 5:details.Done=d.Int();break;case 6:details.Total=d.Int();break;case 7:details.EndsAtUnixMs=d.Long();break;default:d.Skip();break;}break;}
             default:r.Skip();break;
         }
         // The game sends the details once per revision only: keep the last ones received.

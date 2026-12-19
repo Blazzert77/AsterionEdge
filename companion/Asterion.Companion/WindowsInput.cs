@@ -15,20 +15,42 @@ public static class WindowsInput
     [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr window);
     public static string ForegroundName()
     {
+        if(!OperatingSystem.IsWindows())return "";
         GetWindowThreadProcessId(GetForegroundWindow(),out uint pid);
         try { using var p=Process.GetProcessById((int)pid); return p.ProcessName; } catch { return ""; }
     }
-    public static async Task Send(KeyChord chord,int ms,bool restore)
+    [DllImport("user32.dll")] static extern bool BringWindowToTop(IntPtr window);
+    [DllImport("user32.dll")] static extern bool IsIconic(IntPtr window);
+    [DllImport("user32.dll")] static extern bool AttachThreadInput(uint from,uint to,bool attach);
+    [DllImport("kernel32.dll")] static extern uint GetCurrentThreadId();
+    static bool GameInFront()=>ForegroundName().Equals("StarCitizen",StringComparison.OrdinalIgnoreCase);
+    /// <summary>Gives the focus back to the running game after a tap on the touch screen. Never starts or restores a minimized game.</summary>
+    public static async Task<bool> FocusGame()
     {
-        string fg=ForegroundName();
-        if(restore && (fg.Equals("iCUE",StringComparison.OrdinalIgnoreCase)||fg.Equals("QmlRenderer",StringComparison.OrdinalIgnoreCase)))
+        if(!OperatingSystem.IsWindows())return false;
+        if(GameInFront())return true;
+        IntPtr game=IntPtr.Zero;var processes=Process.GetProcessesByName("StarCitizen");
+        try{foreach(var p in processes)if(p.MainWindowHandle!=IntPtr.Zero)game=p.MainWindowHandle;}catch(InvalidOperationException){}
+        finally{foreach(var p in processes)p.Dispose();}
+        if(game==IntPtr.Zero||IsIconic(game))return false;
+        // Windows lets a process change the active window only if it produced the last input: send an empty mouse event first.
+        SendInput(1,[new(){type=0}],Marshal.SizeOf<Input>());SetForegroundWindow(game);
+        for(int i=0;i<24;i++)
         {
-            var processes=Process.GetProcessesByName("StarCitizen");
-            try { if(processes.Length==1) SetForegroundWindow(processes[0].MainWindowHandle); }
-            finally { foreach(var p in processes)p.Dispose(); }
-            await Task.Delay(70);
+            if(GameInFront()){await Task.Delay(60);return true;}   // let the game notice before the order arrives
+            if(i==8)
+            {
+                uint front=GetWindowThreadProcessId(GetForegroundWindow(),out _),self=GetCurrentThreadId();
+                bool attached=front!=0&&front!=self&&AttachThreadInput(self,front,true);
+                try{BringWindowToTop(game);SetForegroundWindow(game);}finally{if(attached)AttachThreadInput(self,front,false);}
+            }
+            await Task.Delay(15);
         }
-        if(!ForegroundName().Equals("StarCitizen",StringComparison.OrdinalIgnoreCase))throw new InvalidOperationException("Star Citizen must be in the foreground");
+        return false;
+    }
+    public static async Task Send(KeyChord chord,int ms)
+    {
+        if(!OperatingSystem.IsWindows()||!GameInFront())throw new InvalidOperationException("Star Citizen n’est pas la fenêtre active : clique une fois dans le jeu");
         List<Input> down=[],up=[];
         foreach(var scan in chord.ScanCodes)
         {
@@ -43,12 +65,12 @@ public static class WindowsInput
         }
         try
         {
-            if(SendInput((uint)down.Count,down.ToArray(),Marshal.SizeOf<Input>())!=down.Count) throw new InvalidOperationException("Windows refused input (focus or privilege level)");
+            if(SendInput((uint)down.Count,down.ToArray(),Marshal.SizeOf<Input>())!=down.Count) throw new InvalidOperationException("Windows bloque la touche : lance Asterion avec les mêmes droits que le jeu");
             // Interrupt long presses when focus changes; always release all keys in finally.
             long end=Environment.TickCount64+Math.Clamp(ms,30,1500);
             while(Environment.TickCount64<end)
             {
-                if(!ForegroundName().Equals("StarCitizen",StringComparison.OrdinalIgnoreCase))throw new InvalidOperationException("Commande interrompue : Star Citizen a perdu le focus");
+                if(!GameInFront())throw new InvalidOperationException("Commande interrompue : Star Citizen a perdu le focus");
                 await Task.Delay(15);
             }
         }

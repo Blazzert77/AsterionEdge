@@ -106,12 +106,12 @@ public sealed class TelemetryClient(Func<string?> passphrase,Func<bool> wanted,i
         }
         catch(Exception e) when(e is GrpcException or HttpRequestException or InvalidDataException or IOException){actions=new Dictionary<string,GameAction>();}
     }
-    /// <summary>Presses one game action. Returns the game's status code (1 = OK).</summary>
-    public async Task<int> Trigger(string action,int? holdMs,CancellationToken cancel=default)
+    /// <summary>Presses one game action. Returns the game's status code (1 = OK) and its explanation.</summary>
+    public async Task<(int Status,string Message)> Trigger(string action,int? holdMs,CancellationToken cancel=default)
     {
-        int status=0;var r=new ProtoReader(await Unary("TriggerGameAction",ProtoWriter.TriggerRequest(action,holdMs),cancel));
-        while(r.Next())if(r.Field==1)status=r.Int();else r.Skip();
-        return status;
+        int status=0;string text="";var r=new ProtoReader(await Unary("TriggerGameAction",ProtoWriter.TriggerRequest(action,holdMs),cancel));
+        while(r.Next())if(r.Field==1)status=r.Int();else if(r.Field==2)text=r.Text();else r.Skip();
+        return (status,text);
     }
     public async Task Run(CancellationToken cancel)
     {

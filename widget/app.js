@@ -1,7 +1,7 @@
 'use strict';
 (() => {
   const $=id=>document.getElementById(id);
-  const VERSION='0.4.0-beta.1';
+  const VERSION='0.4.0-beta.2';
   const DEV='';
   const pages={Home:['COCKPIT','⌂'],Combat:['COMBAT','◎'],Systems:['SYSTÈMES','⚙'],FPS:['À PIED','♙'],Settings:['RÉGLAGES','≡'],Bindings:['COMMANDES','≡'],Indicators:['VOYANTS','◉']};
   const actionLabels={
@@ -162,7 +162,7 @@
   }
   function bindingsPage(c){
     c.append(pageHead('COMMANDES & RACCOURCIS','Associez les commandes à vos raccourcis en jeu. Exemple : kb1_lalt+n. Aucun raccourci n’est inventé.',false));
-    c.append(notice('PORTES : déverrouiller ne les ouvre pas. Affectez une touche à l’ouverture/fermeture de toutes les portes dans Star Citizen, puis renseignez la même ici (kb1_…) ou exportez votre profil. Aucun raccourci par défaut n’existe pour cette action.'));
+    c.append(notice('PORTES : déverrouiller ne les ouvre pas. Avec la télémétrie active, aucune touche n’est nécessaire. Sinon, affectez une touche à l’ouverture/fermeture de toutes les portes dans Star Citizen, puis renseignez la même ici (kb1_…) ou exportez votre profil. Aucun raccourci par défaut n’existe pour cette action.'));
     const search=document.createElement('input');search.type='text';search.className='search-input';search.placeholder='Rechercher une commande…';search.setAttribute('aria-label','Rechercher une commande');search.value=bindingFilter;c.append(search);
     const list=document.createElement('div');list.className='binding-list';c.append(list);
     function draw(){list.replaceChildren();for(const a of (state?.actions||[]).filter(a=>(a.label+' '+(actionLabels[a.id]||'')+' '+a.page).toLowerCase().includes(search.value.toLowerCase()))){
@@ -182,6 +182,15 @@
   $('retryButton').onclick=()=>{backoff=800;connect();};
   window.addEventListener('blur',cancelHold);document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelHold();});window.addEventListener('pagehide',()=>{cancelHold();clearTimeout(retry);clearInterval(ping);ws?.close();});window.addEventListener('resize',()=>{if(page!=='Home'){renderKey='';render();}});
   const tick=()=>{$('clock').textContent=new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});};tick();setInterval(tick,1000);
+  // FPS measured by iCUE (frame generation included). iCUE injects its plugins late, or never in a browser.
+  function icueFps(){
+    const f=window.plugins?.Fpsdataprovider;if(!f)return false;let on=false,value=null,proc='';
+    const show=()=>cockpit.fps(on&&value>0&&(!proc||/star\s?citizen/i.test(proc))?value:null);
+    f.asyncResponse?.connect((id,v)=>{if(id===9001)value=Number(v);else if(id===9002)on=!!v;else if(id===9003)proc=String(v||'');show();});
+    f.fpsUpdated?.connect(v=>{value=Number(v);on=true;show();});f.fpsAvailabilityChanged?.connect(v=>{on=!!v;show();});f.processChanged?.connect(v=>{proc=String(v||'');show();});
+    f.getCurrentFps?.(9001);f.getFpsAvailable?.(9002);f.getCurrentProcess?.(9003);return true;
+  }
+  let fpsTries=0;const fpsTimer=setInterval(()=>{if(icueFps()||++fpsTries>40)clearInterval(fpsTimer);},250);
   cockpit.show(true);render();connect();
 })();
 

@@ -51,7 +51,7 @@ public sealed class Weapons
 }
 public sealed class Contract
 {
-    public int Revision;public string Title="",Objective="";public int Done,Total;public long? EndsAtUnixMs;
+    public int Revision;public string Title="",Objective="",Giver="";public int Done,Total;public long? EndsAtUnixMs;
 }
 public sealed class Actor
 {
@@ -63,6 +63,6 @@ public sealed class Actor
 }
 public sealed class Frame
 {
-    public ulong Sequence;public GamePhase Phase;public bool MenuOpen;public string? Shard;public float? Fps;
+    public ulong Sequence;public GamePhase Phase;public bool MenuOpen;public string? Shard;public float? Fps,ServerFps;public bool HasDebug;
     public Vehicle? Vehicle;public Weapons? Weapons;public Actor? Actor;public List<int> Events=[];
 }

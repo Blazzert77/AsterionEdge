@@ -1,272 +1,475 @@
 {
-  "version": "4.10",
-  "note": "Fallback keyboard defaults used only when the active user profile does not provide a keyboard rebind. Keep this list deliberately small and evidence-based; never guess unknown bindings.",
-  "actions": [
-    {
-      "id": "brake",
-      "map": "spaceship_movement",
-      "action": "v_brake",
-      "input": "kb1_x",
-      "evidence": "Community 4.10 control reference"
-    },
-    {
-      "id": "gear",
-      "map": "spaceship_movement",
-      "action": "v_toggle_landing_system",
-      "input": "kb1_n",
-      "evidence": "RSI getting-started guide / 4.10 references"
-    },
-    {
-      "id": "vtol",
-      "map": "spaceship_movement",
-      "action": "v_toggle_vtol",
-      "input": "kb1_k",
-      "evidence": "Current 4.10 control references"
-    },
-    {
-      "id": "decoupled",
-      "map": "spaceship_movement",
-      "action": "v_decoupled_toggle",
-      "input": "kb1_c",
-      "evidence": "Current 4.10 control references"
-    },
-    {
-      "id": "landing",
-      "map": "spaceship_movement",
-      "action": "v_request_landing",
-      "input": "kb1_lalt+n",
-      "evidence": "RSI landing guide default shortcut"
-    },
-    {
-      "id": "lights",
-      "map": "spaceship_general",
-      "action": "v_lights",
-      "input": "kb1_l",
-      "evidence": "Current 4.10 control references"
-    },
-    {
-      "id": "decoy",
-      "map": "spaceship_defensive",
-      "action": "v_countermeasure_decoy_launch",
-      "input": "kb1_h",
-      "evidence": "Current Star Citizen control references"
-    },
-    {
-      "id": "noise",
-      "map": "spaceship_defensive",
-      "action": "v_countermeasure_noise_launch",
-      "input": "kb1_j",
-      "evidence": "Current Star Citizen control references"
-    },
-    {
-      "id": "scan",
-      "map": "spaceship_scanning",
-      "action": "v_scanning_mode",
-      "input": "kb1_v",
-      "evidence": "Current 4.10 control references"
-    },
-    {
-      "id": "mobiglas",
-      "map": "player",
-      "action": "mobiglas",
-      "input": "kb1_f1",
-      "evidence": "RSI missions guide default"
-    },
-    {
-      "id": "interact",
-      "map": "player",
-      "action": "interaction",
-      "input": "kb1_f",
-      "evidence": "RSI missions guide default"
-    },
-    {
-      "id": "starmap",
-      "map": "player",
-      "action": "mobiglasMap",
-      "input": "kb1_f2",
-      "evidence": "Current Star Citizen community reference"
-    },
-    {
-      "id": "camera",
-      "map": "spaceship_view",
-      "action": "view_cycle",
-      "input": "kb1_f4",
-      "evidence": "RSI getting-started guide"
-    },
-    {
-      "id": "master",
-      "map": "spaceship_movement",
-      "action": "v_master_mode_cycle_long",
-      "input": "kb1_b",
-      "evidence": "Installed LIVE defaultProfile.xml, build 4.10.193.11644, verified 2026-09-29"
-    },
-    {
-      "id": "destruct",
-      "map": "spaceship_general",
-      "action": "v_self_destruct",
-      "input": "kb1_backspace",
-      "evidence": "Installed LIVE defaultProfile.xml, build 4.10.193.11644, verified 2026-09-29"
-    },
-    {
-      "id": "eject",
-      "map": "seat_general",
-      "action": "v_eject",
-      "input": "kb1_ralt+y",
-      "evidence": "Installed LIVE defaultProfile.xml, build 4.10.193.11644, verified 2026-09-29"
-    },
-    {
-      "id": "startup",
-      "map": "spaceship_general",
-      "action": "v_flightready",
-      "input": "kb1_ralt+r",
-      "evidence": "Installed LIVE defaultProfile.xml, build 4.10.193.11644, verified 2026-09-29"
-    },
-    {
-      "id": "engines",
-      "map": "spaceship_power",
-      "action": "v_power_toggle_thrusters",
-      "input": "kb1_i",
-      "evidence": "Installed LIVE defaultProfile.xml, build 4.10.193.11644, verified 2026-09-29"
-    },
-    {
-      "id": "power",
-      "map": "spaceship_power",
-      "action": "v_power_toggle",
-      "input": "kb1_u",
-      "evidence": "Installed LIVE defaultProfile.xml, build 4.10.193.11644, verified 2026-09-29"
-    },
-    {
-      "id": "weapons",
-      "map": "spaceship_power",
-      "action": "v_power_toggle_weapons",
-      "input": "kb1_p",
-      "evidence": "Installed LIVE defaultProfile.xml, build 4.10.193.11644, verified 2026-09-29"
-    },
-    {
-      "id": "shields",
-      "map": "spaceship_power",
-      "action": "v_power_toggle_shields",
-      "input": "kb1_o",
-      "evidence": "Installed LIVE defaultProfile.xml, build 4.10.193.11644, verified 2026-09-29"
-    },
-    {
-      "id": "balance",
-      "map": "spaceship_power",
-      "action": "v_engineering_assignment_reset",
-      "input": "kb1_f8",
-      "evidence": "Installed LIVE defaultProfile.xml, build 4.10.193.11644, verified 2026-09-29"
-    },
-    {
-      "id": "weaponsUp",
-      "map": "spaceship_power",
-      "action": "v_engineering_assignment_weapons_increase",
-      "input": "kb1_f5",
-      "evidence": "Installed LIVE defaultProfile.xml, build 4.10.193.11644, verified 2026-09-29"
-    },
-    {
-      "id": "weaponsDown",
-      "map": "spaceship_power",
-      "action": "v_engineering_assignment_weapons_decrease",
-      "input": "kb1_lalt+f5",
-      "evidence": "Installed LIVE defaultProfile.xml, build 4.10.193.11644, verified 2026-09-29"
-    },
-    {
-      "id": "weaponsMax",
-      "map": "spaceship_power",
-      "action": "v_engineering_assignment_weapons_max",
-      "input": "kb1_f5",
-      "evidence": "Installed LIVE defaultProfile.xml, build 4.10.193.11644, verified 2026-09-29"
-    },
-    {
-      "id": "weaponsMin",
-      "map": "spaceship_power",
-      "action": "v_engineering_assignment_weapons_min",
-      "input": "kb1_lalt+f5",
-      "evidence": "Installed LIVE defaultProfile.xml, build 4.10.193.11644, verified 2026-09-29"
-    },
-    {
-      "id": "enginesUp",
-      "map": "spaceship_power",
-      "action": "v_engineering_assignment_engine_increase",
-      "input": "kb1_f6",
-      "evidence": "Installed LIVE defaultProfile.xml, build 4.10.193.11644, verified 2026-09-29"
-    },
-    {
-      "id": "enginesDown",
-      "map": "spaceship_power",
-      "action": "v_engineering_assignment_engine_decrease",
-      "input": "kb1_lalt+f6",
-      "evidence": "Installed LIVE defaultProfile.xml, build 4.10.193.11644, verified 2026-09-29"
-    },
-    {
-      "id": "enginesMax",
-      "map": "spaceship_power",
-      "action": "v_engineering_assignment_engine_max",
-      "input": "kb1_f6",
-      "evidence": "Installed LIVE defaultProfile.xml, build 4.10.193.11644, verified 2026-09-29"
-    },
-    {
-      "id": "enginesMin",
-      "map": "spaceship_power",
-      "action": "v_engineering_assignment_engine_min",
-      "input": "kb1_lalt+f6",
-      "evidence": "Installed LIVE defaultProfile.xml, build 4.10.193.11644, verified 2026-09-29"
-    },
-    {
-      "id": "shieldsUp",
-      "map": "spaceship_power",
-      "action": "v_engineering_assignment_shields_increase",
-      "input": "kb1_f7",
-      "evidence": "Installed LIVE defaultProfile.xml, build 4.10.193.11644, verified 2026-09-29"
-    },
-    {
-      "id": "shieldsDown",
-      "map": "spaceship_power",
-      "action": "v_engineering_assignment_shields_decrease",
-      "input": "kb1_lalt+f7",
-      "evidence": "Installed LIVE defaultProfile.xml, build 4.10.193.11644, verified 2026-09-29"
-    },
-    {
-      "id": "shieldsMax",
-      "map": "spaceship_power",
-      "action": "v_engineering_assignment_shields_max",
-      "input": "kb1_f7",
-      "evidence": "Installed LIVE defaultProfile.xml, build 4.10.193.11644, verified 2026-09-29"
-    },
-    {
-      "id": "shieldsMin",
-      "map": "spaceship_power",
-      "action": "v_engineering_assignment_shields_min",
-      "input": "kb1_lalt+f7",
-      "evidence": "Installed LIVE defaultProfile.xml, build 4.10.193.11644, verified 2026-09-29"
-    },
-    {
-      "id": "pw",
-      "map": "spaceship_power",
-      "action": "v_engineering_assignment_weapons_max",
-      "input": "kb1_f5",
-      "evidence": "Installed LIVE defaultProfile.xml, build 4.10.193.11644, verified 2026-09-29"
-    },
-    {
-      "id": "pt",
-      "map": "spaceship_power",
-      "action": "v_engineering_assignment_engine_max",
-      "input": "kb1_f6",
-      "evidence": "Installed LIVE defaultProfile.xml, build 4.10.193.11644, verified 2026-09-29"
-    },
-    {
-      "id": "ps",
-      "map": "spaceship_power",
-      "action": "v_engineering_assignment_shields_max",
-      "input": "kb1_f7",
-      "evidence": "Installed LIVE defaultProfile.xml, build 4.10.193.11644, verified 2026-09-29"
-    },
-    {
-      "id": "portlocks",
-      "map": "spaceship_general",
-      "action": "v_toggle_all_portlocks",
-      "input": "kb1_ralt+k",
-      "evidence": "Installed LIVE defaultProfile.xml 4.10.193.11644"
-    }
-  ]
+ "version": "4.10",
+ "note": "Fallback keyboard defaults used only when the active user profile does not provide a keyboard rebind. Keep this list deliberately small and evidence-based; never guess unknown bindings.",
+ "actions": [
+  {
+   "id": "gear",
+   "map": "spaceship_movement",
+   "action": "v_toggle_landing_system",
+   "input": "kb1_n",
+   "evidence": "RSI getting-started guide / 4.10 references"
+  },
+  {
+   "id": "mobiglas",
+   "map": "player",
+   "action": "mobiglas",
+   "input": "kb1_f1",
+   "evidence": "RSI missions guide default"
+  },
+  {
+   "id": "interact",
+   "map": "player",
+   "action": "interaction",
+   "input": "kb1_f",
+   "evidence": "RSI missions guide default"
+  },
+  {
+   "id": "master",
+   "map": "spaceship_movement",
+   "action": "v_master_mode_cycle_long",
+   "input": "kb1_b",
+   "evidence": "Installed LIVE defaultProfile.xml, build 4.10.193.11644, verified 2026-09-29"
+  },
+  {
+   "id": "destruct",
+   "map": "spaceship_general",
+   "action": "v_self_destruct",
+   "input": "kb1_backspace",
+   "evidence": "Installed LIVE defaultProfile.xml, build 4.10.193.11644, verified 2026-09-29"
+  },
+  {
+   "id": "eject",
+   "map": "seat_general",
+   "action": "v_eject",
+   "input": "kb1_ralt+y",
+   "evidence": "Installed LIVE defaultProfile.xml, build 4.10.193.11644, verified 2026-09-29"
+  },
+  {
+   "id": "startup",
+   "map": "spaceship_general",
+   "action": "v_flightready",
+   "input": "kb1_ralt+r",
+   "evidence": "Installed LIVE defaultProfile.xml, build 4.10.193.11644, verified 2026-09-29"
+  },
+  {
+   "id": "engines",
+   "map": "spaceship_power",
+   "action": "v_power_toggle_thrusters",
+   "input": "kb1_i",
+   "evidence": "Installed LIVE defaultProfile.xml, build 4.10.193.11644, verified 2026-09-29"
+  },
+  {
+   "id": "power",
+   "map": "spaceship_power",
+   "action": "v_power_toggle",
+   "input": "kb1_u",
+   "evidence": "Installed LIVE defaultProfile.xml, build 4.10.193.11644, verified 2026-09-29"
+  },
+  {
+   "id": "weapons",
+   "map": "spaceship_power",
+   "action": "v_power_toggle_weapons",
+   "input": "kb1_p",
+   "evidence": "Installed LIVE defaultProfile.xml, build 4.10.193.11644, verified 2026-09-29"
+  },
+  {
+   "id": "shields",
+   "map": "spaceship_power",
+   "action": "v_power_toggle_shields",
+   "input": "kb1_o",
+   "evidence": "Installed LIVE defaultProfile.xml, build 4.10.193.11644, verified 2026-09-29"
+  },
+  {
+   "id": "balance",
+   "map": "spaceship_power",
+   "action": "v_engineering_assignment_reset",
+   "input": "kb1_f8",
+   "evidence": "Installed LIVE defaultProfile.xml, build 4.10.193.11644, verified 2026-09-29"
+  },
+  {
+   "id": "weaponsUp",
+   "map": "spaceship_power",
+   "action": "v_engineering_assignment_weapons_increase",
+   "input": "kb1_f5",
+   "evidence": "Installed LIVE defaultProfile.xml, build 4.10.193.11644, verified 2026-09-29"
+  },
+  {
+   "id": "weaponsDown",
+   "map": "spaceship_power",
+   "action": "v_engineering_assignment_weapons_decrease",
+   "input": "kb1_lalt+f5",
+   "evidence": "Installed LIVE defaultProfile.xml, build 4.10.193.11644, verified 2026-09-29"
+  },
+  {
+   "id": "weaponsMax",
+   "map": "spaceship_power",
+   "action": "v_engineering_assignment_weapons_max",
+   "input": "kb1_f5",
+   "evidence": "Installed LIVE defaultProfile.xml, build 4.10.193.11644, verified 2026-09-29"
+  },
+  {
+   "id": "weaponsMin",
+   "map": "spaceship_power",
+   "action": "v_engineering_assignment_weapons_min",
+   "input": "kb1_lalt+f5",
+   "evidence": "Installed LIVE defaultProfile.xml, build 4.10.193.11644, verified 2026-09-29"
+  },
+  {
+   "id": "enginesUp",
+   "map": "spaceship_power",
+   "action": "v_engineering_assignment_engine_increase",
+   "input": "kb1_f6",
+   "evidence": "Installed LIVE defaultProfile.xml, build 4.10.193.11644, verified 2026-09-29"
+  },
+  {
+   "id": "enginesDown",
+   "map": "spaceship_power",
+   "action": "v_engineering_assignment_engine_decrease",
+   "input": "kb1_lalt+f6",
+   "evidence": "Installed LIVE defaultProfile.xml, build 4.10.193.11644, verified 2026-09-29"
+  },
+  {
+   "id": "enginesMax",
+   "map": "spaceship_power",
+   "action": "v_engineering_assignment_engine_max",
+   "input": "kb1_f6",
+   "evidence": "Installed LIVE defaultProfile.xml, build 4.10.193.11644, verified 2026-09-29"
+  },
+  {
+   "id": "enginesMin",
+   "map": "spaceship_power",
+   "action": "v_engineering_assignment_engine_min",
+   "input": "kb1_lalt+f6",
+   "evidence": "Installed LIVE defaultProfile.xml, build 4.10.193.11644, verified 2026-09-29"
+  },
+  {
+   "id": "shieldsUp",
+   "map": "spaceship_power",
+   "action": "v_engineering_assignment_shields_increase",
+   "input": "kb1_f7",
+   "evidence": "Installed LIVE defaultProfile.xml, build 4.10.193.11644, verified 2026-09-29"
+  },
+  {
+   "id": "shieldsDown",
+   "map": "spaceship_power",
+   "action": "v_engineering_assignment_shields_decrease",
+   "input": "kb1_lalt+f7",
+   "evidence": "Installed LIVE defaultProfile.xml, build 4.10.193.11644, verified 2026-09-29"
+  },
+  {
+   "id": "shieldsMax",
+   "map": "spaceship_power",
+   "action": "v_engineering_assignment_shields_max",
+   "input": "kb1_f7",
+   "evidence": "Installed LIVE defaultProfile.xml, build 4.10.193.11644, verified 2026-09-29"
+  },
+  {
+   "id": "shieldsMin",
+   "map": "spaceship_power",
+   "action": "v_engineering_assignment_shields_min",
+   "input": "kb1_lalt+f7",
+   "evidence": "Installed LIVE defaultProfile.xml, build 4.10.193.11644, verified 2026-09-29"
+  },
+  {
+   "id": "pw",
+   "map": "spaceship_power",
+   "action": "v_engineering_assignment_weapons_max",
+   "input": "kb1_f5",
+   "evidence": "Installed LIVE defaultProfile.xml, build 4.10.193.11644, verified 2026-09-29"
+  },
+  {
+   "id": "pt",
+   "map": "spaceship_power",
+   "action": "v_engineering_assignment_engine_max",
+   "input": "kb1_f6",
+   "evidence": "Installed LIVE defaultProfile.xml, build 4.10.193.11644, verified 2026-09-29"
+  },
+  {
+   "id": "ps",
+   "map": "spaceship_power",
+   "action": "v_engineering_assignment_shields_max",
+   "input": "kb1_f7",
+   "evidence": "Installed LIVE defaultProfile.xml, build 4.10.193.11644, verified 2026-09-29"
+  },
+  {
+   "id": "portlocks",
+   "map": "spaceship_general",
+   "action": "v_toggle_all_portlocks",
+   "input": "kb1_ralt+k",
+   "evidence": "Installed LIVE defaultProfile.xml 4.10.193.11644"
+  },
+  {
+   "id": "vtol",
+   "map": "spaceship_movement",
+   "action": "v_vtol_toggle",
+   "input": "kb1_k",
+   "evidence": "Star Citizen defaultProfile.xml, 4.10/5.0 action names"
+  },
+  {
+   "id": "decoupled",
+   "map": "spaceship_movement",
+   "action": "v_ifcs_vector_decoupling_toggle",
+   "input": "kb1_c",
+   "evidence": "Star Citizen defaultProfile.xml, 4.10/5.0 action names"
+  },
+  {
+   "id": "landing",
+   "map": "spaceship_movement",
+   "action": "v_atc_request",
+   "input": "kb1_lalt+n",
+   "evidence": "Star Citizen defaultProfile.xml, 4.10/5.0 action names"
+  },
+  {
+   "id": "brake",
+   "map": "spaceship_movement",
+   "action": "v_space_brake",
+   "input": "kb1_x",
+   "evidence": "Star Citizen defaultProfile.xml, 4.10/5.0 action names"
+  },
+  {
+   "id": "autoland",
+   "map": "spaceship_movement",
+   "action": "v_autoland",
+   "input": "kb1_n",
+   "evidence": "Star Citizen defaultProfile.xml, 4.10/5.0 action names"
+  },
+  {
+   "id": "lights",
+   "map": "lights_controller",
+   "action": "v_lights",
+   "input": "kb1_l",
+   "evidence": "Star Citizen defaultProfile.xml, 4.10/5.0 action names"
+  },
+  {
+   "id": "lightamp",
+   "map": "seat_general",
+   "action": "v_light_amplification_toggle",
+   "input": "kb1_ralt+l",
+   "evidence": "Star Citizen defaultProfile.xml, 4.10/5.0 action names"
+  },
+  {
+   "id": "lock",
+   "map": "spaceship_targeting_advanced",
+   "action": "v_target_cycle_in_view_fwd",
+   "input": "kb1_t",
+   "evidence": "Star Citizen defaultProfile.xml, 4.10/5.0 action names"
+  },
+  {
+   "id": "hostile",
+   "map": "spaceship_targeting_advanced",
+   "action": "v_target_cycle_hostile_fwd",
+   "input": "kb1_5",
+   "evidence": "Star Citizen defaultProfile.xml, 4.10/5.0 action names"
+  },
+  {
+   "id": "attacker",
+   "map": "spaceship_targeting_advanced",
+   "action": "v_target_cycle_attacker_fwd",
+   "input": "kb1_4",
+   "evidence": "Star Citizen defaultProfile.xml, 4.10/5.0 action names"
+  },
+  {
+   "id": "friendly",
+   "map": "spaceship_targeting_advanced",
+   "action": "v_target_cycle_friendly_fwd",
+   "input": "kb1_6",
+   "evidence": "Star Citizen defaultProfile.xml, 4.10/5.0 action names"
+  },
+  {
+   "id": "cycleall",
+   "map": "spaceship_targeting_advanced",
+   "action": "v_target_cycle_all_fwd",
+   "input": "kb1_7",
+   "evidence": "Star Citizen defaultProfile.xml, 4.10/5.0 action names"
+  },
+  {
+   "id": "subtarget",
+   "map": "spaceship_targeting_advanced",
+   "action": "v_target_cycle_subitem_fwd",
+   "input": "kb1_r",
+   "evidence": "Star Citizen defaultProfile.xml, 4.10/5.0 action names"
+  },
+  {
+   "id": "subreset",
+   "map": "spaceship_targeting_advanced",
+   "action": "v_target_cycle_subitem_reset",
+   "input": "kb1_lalt+r",
+   "evidence": "Star Citizen defaultProfile.xml, 4.10/5.0 action names"
+  },
+  {
+   "id": "pin",
+   "map": "spaceship_targeting",
+   "action": "v_target_toggle_pin_index_1",
+   "input": "kb1_lalt+1",
+   "evidence": "Star Citizen defaultProfile.xml, 4.10/5.0 action names"
+  },
+  {
+   "id": "pin2",
+   "map": "spaceship_targeting",
+   "action": "v_target_toggle_pin_index_2",
+   "input": "kb1_lalt+2",
+   "evidence": "Star Citizen defaultProfile.xml, 4.10/5.0 action names"
+  },
+  {
+   "id": "decoy",
+   "map": "spaceship_defensive",
+   "action": "v_weapon_countermeasure_decoy_launch",
+   "input": "kb1_h",
+   "evidence": "Star Citizen defaultProfile.xml, 4.10/5.0 action names"
+  },
+  {
+   "id": "noise",
+   "map": "spaceship_defensive",
+   "action": "v_weapon_countermeasure_noise_launch",
+   "input": "kb1_j",
+   "evidence": "Star Citizen defaultProfile.xml, 4.10/5.0 action names"
+  },
+  {
+   "id": "scan",
+   "map": "seat_general",
+   "action": "v_toggle_scan_mode",
+   "input": "kb1_v",
+   "evidence": "Star Citizen defaultProfile.xml, 4.10/5.0 action names"
+  },
+  {
+   "id": "ping",
+   "map": "spaceship_radar",
+   "action": "v_invoke_ping",
+   "input": "kb1_tab",
+   "evidence": "Star Citizen defaultProfile.xml, 4.10/5.0 action names"
+  },
+  {
+   "id": "helmet",
+   "map": "player",
+   "action": "toggleEquipHelmet",
+   "input": "kb1_ralt+h",
+   "evidence": "Star Citizen defaultProfile.xml, 4.10/5.0 action names"
+  },
+  {
+   "id": "flashlight",
+   "map": "player",
+   "action": "toggle_flashlight",
+   "input": "kb1_t",
+   "evidence": "Star Citizen defaultProfile.xml, 4.10/5.0 action names"
+  },
+  {
+   "id": "wipe",
+   "map": "player",
+   "action": "visor_wipe",
+   "input": "kb1_lalt+x",
+   "evidence": "Star Citizen defaultProfile.xml, 4.10/5.0 action names"
+  },
+  {
+   "id": "starmap",
+   "map": "player",
+   "action": "v_starmap",
+   "input": "kb1_f2",
+   "evidence": "Star Citizen defaultProfile.xml, 4.10/5.0 action names"
+  },
+  {
+   "id": "camera",
+   "map": "spaceship_view",
+   "action": "v_view_cycle_fwd",
+   "input": "kb1_f4",
+   "evidence": "Star Citizen defaultProfile.xml, 4.10/5.0 action names"
+  },
+  {
+   "id": "headtrack",
+   "map": "player_input_optical_tracking",
+   "action": "headtrack_enabled",
+   "input": "kb1_np_divide",
+   "evidence": "Star Citizen defaultProfile.xml, 4.10/5.0 action names"
+  },
+  {
+   "id": "mfd",
+   "map": "vehicle_mfd",
+   "action": "v_mfd_interact_cycle_forwards_short",
+   "input": "kb1_lalt+e",
+   "evidence": "Star Citizen defaultProfile.xml, 4.10/5.0 action names"
+  },
+  {
+   "id": "mfdprev",
+   "map": "vehicle_mfd",
+   "action": "v_mfd_interact_cycle_backwards_short",
+   "input": "kb1_lalt+q",
+   "evidence": "Star Citizen defaultProfile.xml, 4.10/5.0 action names"
+  },
+  {
+   "id": "miningmode",
+   "map": "seat_general",
+   "action": "v_toggle_mining_mode",
+   "input": "kb1_m",
+   "evidence": "Star Citizen defaultProfile.xml, 4.10/5.0 action names"
+  },
+  {
+   "id": "miningmodule1",
+   "map": "spaceship_mining",
+   "action": "v_mining_use_consumable1",
+   "input": "kb1_lalt+1",
+   "evidence": "Star Citizen defaultProfile.xml, 4.10/5.0 action names"
+  },
+  {
+   "id": "miningmodule2",
+   "map": "spaceship_mining",
+   "action": "v_mining_use_consumable2",
+   "input": "kb1_lalt+2",
+   "evidence": "Star Citizen defaultProfile.xml, 4.10/5.0 action names"
+  },
+  {
+   "id": "miningmodule3",
+   "map": "spaceship_mining",
+   "action": "v_mining_use_consumable3",
+   "input": "kb1_lalt+3",
+   "evidence": "Star Citizen defaultProfile.xml, 4.10/5.0 action names"
+  },
+  {
+   "id": "jettison",
+   "map": "spaceship_mining",
+   "action": "v_jettison_volatile_cargo",
+   "input": "kb1_lalt+j",
+   "evidence": "Star Citizen defaultProfile.xml, 4.10/5.0 action names"
+  },
+  {
+   "id": "gimbal",
+   "map": "spaceship_weapons",
+   "action": "v_weapon_gimbals_state_toggle",
+   "input": "kb1_g",
+   "evidence": "Star Citizen defaultProfile.xml, 4.10/5.0 action names"
+  },
+  {
+   "id": "salvagemode",
+   "map": "seat_general",
+   "action": "v_toggle_salvage_mode",
+   "input": "kb1_m",
+   "evidence": "Star Citizen defaultProfile.xml, 4.10/5.0 action names"
+  },
+  {
+   "id": "salvagefocus",
+   "map": "spaceship_salvage",
+   "action": "v_salvage_focus_all_heads",
+   "input": "kb1_lalt+s",
+   "evidence": "Star Citizen defaultProfile.xml, 4.10/5.0 action names"
+  },
+  {
+   "id": "salvageleft",
+   "map": "spaceship_salvage",
+   "action": "v_salvage_focus_left",
+   "input": "kb1_lalt+a",
+   "evidence": "Star Citizen defaultProfile.xml, 4.10/5.0 action names"
+  },
+  {
+   "id": "salvageright",
+   "map": "spaceship_salvage",
+   "action": "v_salvage_focus_right",
+   "input": "kb1_lalt+d",
+   "evidence": "Star Citizen defaultProfile.xml, 4.10/5.0 action names"
+  },
+  {
+   "id": "salvagefracture",
+   "map": "spaceship_salvage",
+   "action": "v_salvage_focus_fracture",
+   "input": "kb1_lalt+w",
+   "evidence": "Star Citizen defaultProfile.xml, 4.10/5.0 action names"
+  }
+ ]
 }

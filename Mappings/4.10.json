@@ -19,10 +19,11 @@
    "label": "Space brake",
    "page": "Flight",
    "map": "spaceship_movement",
-   "action": "v_brake",
+   "action": "v_space_brake",
    "dangerous": false,
    "pressMs": 650,
-   "evidence": "Candidate only; requires profile evidence or explicit manual binding"
+   "evidence": "Star Citizen defaultProfile.xml, 4.10/5.0 action names",
+   "minimumPressMs": 400
   },
   {
    "id": "gear",
@@ -39,10 +40,10 @@
    "label": "VTOL",
    "page": "Flight",
    "map": "spaceship_movement",
-   "action": "v_toggle_vtol",
+   "action": "v_vtol_toggle",
    "dangerous": false,
    "pressMs": 90,
-   "evidence": "Candidate only; requires profile evidence or explicit manual binding"
+   "evidence": "Star Citizen defaultProfile.xml, 4.10/5.0 action names"
   },
   {
    "id": "cruise",
@@ -59,20 +60,20 @@
    "label": "Decoupled",
    "page": "Flight",
    "map": "spaceship_movement",
-   "action": "v_decoupled_toggle",
+   "action": "v_ifcs_vector_decoupling_toggle",
    "dangerous": false,
    "pressMs": 90,
-   "evidence": "Candidate only; requires profile evidence or explicit manual binding"
+   "evidence": "Star Citizen defaultProfile.xml, 4.10/5.0 action names"
   },
   {
    "id": "limiter",
    "label": "Speed limiter",
    "page": "Flight",
    "map": "spaceship_movement",
-   "action": "v_toggle_speed_limiter",
+   "action": "v_ifcs_speed_limiter_toggle",
    "dangerous": false,
    "pressMs": 90,
-   "evidence": "Candidate only; requires profile evidence or explicit manual binding"
+   "evidence": "Star Citizen defaultProfile.xml, 4.10/5.0 action names"
   },
   {
    "id": "gsafe",
@@ -99,10 +100,10 @@
    "label": "Request landing",
    "page": "Flight",
    "map": "spaceship_movement",
-   "action": "v_request_landing",
+   "action": "v_atc_request",
    "dangerous": false,
    "pressMs": 90,
-   "evidence": "Candidate only; requires profile evidence or explicit manual binding"
+   "evidence": "Star Citizen defaultProfile.xml, 4.10/5.0 action names"
   },
   {
    "id": "autoland",
@@ -111,58 +112,59 @@
    "map": "spaceship_movement",
    "action": "v_autoland",
    "dangerous": false,
-   "pressMs": 90,
-   "evidence": "Candidate only; requires profile evidence or explicit manual binding"
+   "pressMs": 500,
+   "evidence": "Star Citizen defaultProfile.xml, 4.10/5.0 action names",
+   "minimumPressMs": 450
   },
   {
    "id": "lights",
    "label": "Ship lights",
    "page": "Flight",
-   "map": "spaceship_general",
+   "map": "lights_controller",
    "action": "v_lights",
    "dangerous": false,
    "pressMs": 90,
-   "evidence": "Candidate only; requires profile evidence or explicit manual binding"
+   "evidence": "Star Citizen defaultProfile.xml, 4.10/5.0 action names"
   },
   {
    "id": "lock",
    "label": "Target lock",
    "page": "Combat",
-   "map": "spaceship_targeting",
-   "action": "v_target_under_reticle",
+   "map": "spaceship_targeting_advanced",
+   "action": "v_target_cycle_in_view_fwd",
    "dangerous": false,
    "pressMs": 90,
-   "evidence": "Candidate only; requires profile evidence or explicit manual binding"
+   "evidence": "Star Citizen defaultProfile.xml, 4.10/5.0 action names"
   },
   {
    "id": "hostile",
    "label": "Next hostile",
    "page": "Combat",
-   "map": "spaceship_targeting",
+   "map": "spaceship_targeting_advanced",
    "action": "v_target_cycle_hostile_fwd",
    "dangerous": false,
    "pressMs": 90,
-   "evidence": "Candidate only; requires profile evidence or explicit manual binding"
+   "evidence": "Star Citizen defaultProfile.xml, 4.10/5.0 action names"
   },
   {
    "id": "attacker",
    "label": "Next attacker",
    "page": "Combat",
-   "map": "spaceship_targeting",
+   "map": "spaceship_targeting_advanced",
    "action": "v_target_cycle_attacker_fwd",
    "dangerous": false,
    "pressMs": 90,
-   "evidence": "Candidate only; requires profile evidence or explicit manual binding"
+   "evidence": "Star Citizen defaultProfile.xml, 4.10/5.0 action names"
   },
   {
    "id": "missile",
    "label": "Missile mode",
    "page": "Combat",
-   "map": "spaceship_weapons",
+   "map": "seat_general",
    "action": "v_toggle_missile_mode",
    "dangerous": false,
    "pressMs": 90,
-   "evidence": "Candidate only; requires profile evidence or explicit manual binding"
+   "evidence": "Star Citizen defaultProfile.xml, 4.10/5.0 action names"
   },
   {
    "id": "arm",
@@ -179,20 +181,20 @@
    "label": "Decoy",
    "page": "Combat",
    "map": "spaceship_defensive",
-   "action": "v_countermeasure_decoy_launch",
+   "action": "v_weapon_countermeasure_decoy_launch",
    "dangerous": false,
    "pressMs": 90,
-   "evidence": "Candidate only; requires profile evidence or explicit manual binding"
+   "evidence": "Star Citizen defaultProfile.xml, 4.10/5.0 action names"
   },
   {
    "id": "noise",
    "label": "Noise",
    "page": "Combat",
    "map": "spaceship_defensive",
-   "action": "v_countermeasure_noise_launch",
+   "action": "v_weapon_countermeasure_noise_launch",
    "dangerous": false,
    "pressMs": 90,
-   "evidence": "Candidate only; requires profile evidence or explicit manual binding"
+   "evidence": "Star Citizen defaultProfile.xml, 4.10/5.0 action names"
   },
   {
    "id": "group",
@@ -314,81 +316,82 @@
    "id": "friendly",
    "label": "Next friendly",
    "page": "Targeting",
-   "map": "spaceship_targeting",
+   "map": "spaceship_targeting_advanced",
    "action": "v_target_cycle_friendly_fwd",
    "dangerous": false,
    "pressMs": 90,
-   "evidence": "Candidate only; requires profile evidence or explicit manual binding"
+   "evidence": "Star Citizen defaultProfile.xml, 4.10/5.0 action names"
   },
   {
    "id": "subtarget",
    "label": "Subcomponent",
    "page": "Targeting",
-   "map": "spaceship_targeting",
+   "map": "spaceship_targeting_advanced",
    "action": "v_target_cycle_subitem_fwd",
    "dangerous": false,
    "pressMs": 90,
-   "evidence": "Candidate only; requires profile evidence or explicit manual binding"
+   "evidence": "Star Citizen defaultProfile.xml, 4.10/5.0 action names"
   },
   {
    "id": "pin",
    "label": "Pin target",
    "page": "Targeting",
    "map": "spaceship_targeting",
-   "action": "v_target_pin_index_1",
+   "action": "v_target_toggle_pin_index_1",
    "dangerous": false,
    "pressMs": 90,
-   "evidence": "Candidate only; requires profile evidence or explicit manual binding"
+   "evidence": "Star Citizen defaultProfile.xml, 4.10/5.0 action names"
   },
   {
    "id": "scan",
    "label": "Scan mode",
    "page": "Targeting",
-   "map": "spaceship_scanning",
-   "action": "v_scanning_mode",
+   "map": "seat_general",
+   "action": "v_toggle_scan_mode",
    "dangerous": false,
    "pressMs": 90,
-   "evidence": "Candidate only; requires profile evidence or explicit manual binding"
+   "evidence": "Star Citizen defaultProfile.xml, 4.10/5.0 action names"
   },
   {
    "id": "ping",
    "label": "Ping",
    "page": "Targeting",
-   "map": "spaceship_scanning",
-   "action": "v_scanning_ping",
+   "map": "spaceship_radar",
+   "action": "v_invoke_ping",
    "dangerous": false,
-   "pressMs": 90,
-   "evidence": "Candidate only; requires profile evidence or explicit manual binding"
+   "pressMs": 400,
+   "evidence": "Star Citizen defaultProfile.xml, 4.10/5.0 action names",
+   "minimumPressMs": 400
   },
   {
    "id": "helmet",
    "label": "Helmet",
    "page": "FPS",
    "map": "player",
-   "action": "toggle_helmet",
+   "action": "toggleEquipHelmet",
    "dangerous": false,
    "pressMs": 90,
-   "evidence": "Candidate only; requires profile evidence or explicit manual binding"
+   "evidence": "Star Citizen defaultProfile.xml, 4.10/5.0 action names"
   },
   {
    "id": "flashlight",
    "label": "Flashlight",
    "page": "FPS",
    "map": "player",
-   "action": "flashlight",
+   "action": "toggle_flashlight",
    "dangerous": false,
    "pressMs": 90,
-   "evidence": "Candidate only; requires profile evidence or explicit manual binding"
+   "evidence": "Star Citizen defaultProfile.xml, 4.10/5.0 action names"
   },
   {
    "id": "wipe",
    "label": "Wipe visor",
    "page": "FPS",
    "map": "player",
-   "action": "wipe_visor",
+   "action": "visor_wipe",
    "dangerous": false,
    "pressMs": 90,
-   "evidence": "Candidate only; requires profile evidence or explicit manual binding"
+   "evidence": "Star Citizen defaultProfile.xml, 4.10/5.0 action names"
   },
   {
    "id": "mobiglas",
@@ -485,10 +488,10 @@
    "label": "Starmap",
    "page": "Systems",
    "map": "player",
-   "action": "mobiglasMap",
+   "action": "v_starmap",
    "dangerous": false,
    "pressMs": 90,
-   "evidence": "Candidate only; requires profile evidence or explicit manual binding"
+   "evidence": "Star Citizen defaultProfile.xml, 4.10/5.0 action names"
   },
   {
    "id": "doors",
@@ -507,30 +510,30 @@
    "label": "External camera",
    "page": "Systems",
    "map": "spaceship_view",
-   "action": "view_cycle",
+   "action": "v_view_cycle_fwd",
    "dangerous": false,
    "pressMs": 90,
-   "evidence": "Candidate only; requires profile evidence or explicit manual binding"
+   "evidence": "Star Citizen defaultProfile.xml, 4.10/5.0 action names"
   },
   {
    "id": "headtrack",
    "label": "Head tracking",
    "page": "Systems",
-   "map": "spaceship_view",
-   "action": "v_toggle_headtracking",
+   "map": "player_input_optical_tracking",
+   "action": "headtrack_enabled",
    "dangerous": false,
    "pressMs": 90,
-   "evidence": "Candidate only; requires profile evidence or explicit manual binding"
+   "evidence": "Star Citizen defaultProfile.xml, 4.10/5.0 action names"
   },
   {
    "id": "mfd",
    "label": "MFD next",
    "page": "Systems",
-   "map": "spaceship_general",
-   "action": "v_mfd_cycle",
+   "map": "vehicle_mfd",
+   "action": "v_mfd_interact_cycle_forwards_short",
    "dangerous": false,
    "pressMs": 90,
-   "evidence": "Candidate only; requires profile evidence or explicit manual binding"
+   "evidence": "Star Citizen defaultProfile.xml, 4.10/5.0 action names"
   },
   {
    "id": "eject",
@@ -630,21 +633,21 @@
    "id": "salute",
    "label": "Salute",
    "page": "Emotes",
-   "map": "",
-   "action": "",
+   "map": "player_emotes",
+   "action": "emote_salute",
    "dangerous": false,
    "pressMs": 90,
-   "evidence": "Candidate only; requires profile evidence or explicit manual binding"
+   "evidence": "Star Citizen defaultProfile.xml, 4.10/5.0 action names"
   },
   {
    "id": "wave",
    "label": "Wave",
    "page": "Emotes",
-   "map": "",
-   "action": "",
+   "map": "player_emotes",
+   "action": "emote_wave",
    "dangerous": false,
    "pressMs": 90,
-   "evidence": "Candidate only; requires profile evidence or explicit manual binding"
+   "evidence": "Star Citizen defaultProfile.xml, 4.10/5.0 action names"
   },
   {
    "id": "respect",
@@ -768,31 +771,31 @@
    "id": "proximity",
    "label": "Assistance de proximité",
    "page": "Flight",
-   "map": "",
-   "action": "",
+   "map": "spaceship_movement",
+   "action": "v_ifcs_proximity_assist_toggle",
    "dangerous": false,
    "pressMs": 90,
-   "evidence": "Manual binding required; configure the shortcut assigned in your game settings"
+   "evidence": "Star Citizen defaultProfile.xml, 4.10/5.0 action names"
   },
   {
    "id": "mfdprev",
    "label": "MFD précédent",
    "page": "Systems",
-   "map": "",
-   "action": "",
+   "map": "vehicle_mfd",
+   "action": "v_mfd_interact_cycle_backwards_short",
    "dangerous": false,
    "pressMs": 90,
-   "evidence": "Manual binding required; configure the shortcut assigned in your game settings"
+   "evidence": "Star Citizen defaultProfile.xml, 4.10/5.0 action names"
   },
   {
    "id": "lightamp",
    "label": "Vision nocturne",
    "page": "Systems",
-   "map": "",
-   "action": "",
+   "map": "seat_general",
+   "action": "v_light_amplification_toggle",
    "dangerous": false,
    "pressMs": 90,
-   "evidence": "Manual binding required; configure the shortcut assigned in your game settings"
+   "evidence": "Star Citizen defaultProfile.xml, 4.10/5.0 action names"
   },
   {
    "id": "freecam",
@@ -808,31 +811,31 @@
    "id": "cycleall",
    "label": "Cycle toutes les cibles",
    "page": "Targeting",
-   "map": "",
-   "action": "",
+   "map": "spaceship_targeting_advanced",
+   "action": "v_target_cycle_all_fwd",
    "dangerous": false,
    "pressMs": 90,
-   "evidence": "Manual binding required; configure the shortcut assigned in your game settings"
+   "evidence": "Star Citizen defaultProfile.xml, 4.10/5.0 action names"
   },
   {
    "id": "subreset",
    "label": "Réinitialiser sous-cible",
    "page": "Targeting",
-   "map": "",
-   "action": "",
+   "map": "spaceship_targeting_advanced",
+   "action": "v_target_cycle_subitem_reset",
    "dangerous": false,
    "pressMs": 90,
-   "evidence": "Manual binding required; configure the shortcut assigned in your game settings"
+   "evidence": "Star Citizen defaultProfile.xml, 4.10/5.0 action names"
   },
   {
    "id": "pin2",
    "label": "Épingler cible 2",
    "page": "Targeting",
-   "map": "",
-   "action": "",
+   "map": "spaceship_targeting",
+   "action": "v_target_toggle_pin_index_2",
    "dangerous": false,
    "pressMs": 90,
-   "evidence": "Manual binding required; configure the shortcut assigned in your game settings"
+   "evidence": "Star Citizen defaultProfile.xml, 4.10/5.0 action names"
   },
   {
    "id": "helmetstow",
@@ -898,81 +901,81 @@
    "id": "greet",
    "label": "Bonjour",
    "page": "Emotes",
-   "map": "",
-   "action": "",
+   "map": "player_emotes",
+   "action": "emote_greet",
    "dangerous": false,
    "pressMs": 90,
-   "evidence": "Manual binding required; configure the shortcut assigned in your game settings"
+   "evidence": "Star Citizen defaultProfile.xml, 4.10/5.0 action names"
   },
   {
    "id": "agree",
    "label": "Accord",
    "page": "Emotes",
-   "map": "",
-   "action": "",
+   "map": "player_emotes",
+   "action": "emote_agree",
    "dangerous": false,
    "pressMs": 90,
-   "evidence": "Manual binding required; configure the shortcut assigned in your game settings"
+   "evidence": "Star Citizen defaultProfile.xml, 4.10/5.0 action names"
   },
   {
    "id": "clap",
    "label": "Applaudir",
    "page": "Emotes",
-   "map": "",
-   "action": "",
+   "map": "player_emotes",
+   "action": "emote_clap",
    "dangerous": false,
    "pressMs": 90,
-   "evidence": "Manual binding required; configure the shortcut assigned in your game settings"
+   "evidence": "Star Citizen defaultProfile.xml, 4.10/5.0 action names"
   },
   {
    "id": "cheer",
    "label": "Encourager",
    "page": "Emotes",
-   "map": "",
-   "action": "",
+   "map": "player_emotes",
+   "action": "emote_cheer",
    "dangerous": false,
    "pressMs": 90,
-   "evidence": "Manual binding required; configure the shortcut assigned in your game settings"
+   "evidence": "Star Citizen defaultProfile.xml, 4.10/5.0 action names"
   },
   {
    "id": "laugh",
    "label": "Rire",
    "page": "Emotes",
-   "map": "",
-   "action": "",
+   "map": "player_emotes",
+   "action": "emote_laugh",
    "dangerous": false,
    "pressMs": 90,
-   "evidence": "Manual binding required; configure the shortcut assigned in your game settings"
+   "evidence": "Star Citizen defaultProfile.xml, 4.10/5.0 action names"
   },
   {
    "id": "point",
    "label": "Pointer",
    "page": "Emotes",
-   "map": "",
-   "action": "",
+   "map": "player_emotes",
+   "action": "emote_point",
    "dangerous": false,
    "pressMs": 90,
-   "evidence": "Manual binding required; configure the shortcut assigned in your game settings"
+   "evidence": "Star Citizen defaultProfile.xml, 4.10/5.0 action names"
   },
   {
    "id": "come",
    "label": "Venir",
    "page": "Emotes",
-   "map": "",
-   "action": "",
+   "map": "player_emotes",
+   "action": "emote_come",
    "dangerous": false,
    "pressMs": 90,
-   "evidence": "Manual binding required; configure the shortcut assigned in your game settings"
+   "evidence": "Star Citizen defaultProfile.xml, 4.10/5.0 action names"
   },
   {
    "id": "miningmode",
    "label": "Mode minage",
    "page": "Mining",
-   "map": "",
-   "action": "",
+   "map": "seat_general",
+   "action": "v_toggle_mining_mode",
    "dangerous": false,
    "pressMs": 90,
-   "evidence": "Manual binding required; configure the shortcut assigned in your game settings"
+   "evidence": "Star Citizen defaultProfile.xml, 4.10/5.0 action names"
   },
   {
    "id": "mininglaser",
@@ -1008,41 +1011,41 @@
    "id": "miningmodule1",
    "label": "Module minage 1",
    "page": "Mining",
-   "map": "",
-   "action": "",
+   "map": "spaceship_mining",
+   "action": "v_mining_use_consumable1",
    "dangerous": false,
    "pressMs": 90,
-   "evidence": "Manual binding required; configure the shortcut assigned in your game settings"
+   "evidence": "Star Citizen defaultProfile.xml, 4.10/5.0 action names"
   },
   {
    "id": "miningmodule2",
    "label": "Module minage 2",
    "page": "Mining",
-   "map": "",
-   "action": "",
+   "map": "spaceship_mining",
+   "action": "v_mining_use_consumable2",
    "dangerous": false,
    "pressMs": 90,
-   "evidence": "Manual binding required; configure the shortcut assigned in your game settings"
+   "evidence": "Star Citizen defaultProfile.xml, 4.10/5.0 action names"
   },
   {
    "id": "miningmodule3",
    "label": "Module minage 3",
    "page": "Mining",
-   "map": "",
-   "action": "",
+   "map": "spaceship_mining",
+   "action": "v_mining_use_consumable3",
    "dangerous": false,
    "pressMs": 90,
-   "evidence": "Manual binding required; configure the shortcut assigned in your game settings"
+   "evidence": "Star Citizen defaultProfile.xml, 4.10/5.0 action names"
   },
   {
    "id": "salvagemode",
    "label": "Mode récupération",
    "page": "Salvage",
-   "map": "",
-   "action": "",
+   "map": "seat_general",
+   "action": "v_toggle_salvage_mode",
    "dangerous": false,
    "pressMs": 90,
-   "evidence": "Manual binding required; configure the shortcut assigned in your game settings"
+   "evidence": "Star Citizen defaultProfile.xml, 4.10/5.0 action names"
   },
   {
    "id": "salvagelaser",
@@ -1058,41 +1061,41 @@
    "id": "salvagecycle",
    "label": "Cycle récupération",
    "page": "Salvage",
-   "map": "",
-   "action": "",
+   "map": "spaceship_salvage",
+   "action": "v_salvage_cycle_modifiers_focused",
    "dangerous": false,
    "pressMs": 90,
-   "evidence": "Manual binding required; configure the shortcut assigned in your game settings"
+   "evidence": "Star Citizen defaultProfile.xml, 4.10/5.0 action names"
   },
   {
    "id": "salvagefocus",
    "label": "Focus récupération",
    "page": "Salvage",
-   "map": "",
-   "action": "",
+   "map": "spaceship_salvage",
+   "action": "v_salvage_focus_all_heads",
    "dangerous": false,
    "pressMs": 90,
-   "evidence": "Manual binding required; configure the shortcut assigned in your game settings"
+   "evidence": "Star Citizen defaultProfile.xml, 4.10/5.0 action names"
   },
   {
    "id": "salvagesizeUp",
    "label": "Zone récupération +",
    "page": "Salvage",
-   "map": "",
-   "action": "",
+   "map": "spaceship_salvage",
+   "action": "v_salvage_increase_beam_spacing",
    "dangerous": false,
    "pressMs": 90,
-   "evidence": "Manual binding required; configure the shortcut assigned in your game settings"
+   "evidence": "Star Citizen defaultProfile.xml, 4.10/5.0 action names"
   },
   {
    "id": "salvagesizeDown",
    "label": "Zone récupération −",
    "page": "Salvage",
-   "map": "",
-   "action": "",
+   "map": "spaceship_salvage",
+   "action": "v_salvage_decrease_beam_spacing",
    "dangerous": false,
    "pressMs": 90,
-   "evidence": "Manual binding required; configure the shortcut assigned in your game settings"
+   "evidence": "Star Citizen defaultProfile.xml, 4.10/5.0 action names"
   },
   {
    "id": "doorsOpen",
@@ -1252,7 +1255,7 @@
    "action": "v_weapon_gimbals_state_toggle",
    "dangerous": false,
    "pressMs": 90,
-   "evidence": "Official telemetry action list, Star Citizen 5.0; no default key"
+   "evidence": "Star Citizen defaultProfile.xml, 4.10/5.0 action names"
   },
   {
    "id": "lasertype",
@@ -1272,7 +1275,7 @@
    "action": "v_jettison_volatile_cargo",
    "dangerous": true,
    "pressMs": 90,
-   "evidence": "Official telemetry action list, Star Citizen 5.0; no default key"
+   "evidence": "Star Citizen defaultProfile.xml, 4.10/5.0 action names"
   },
   {
    "id": "salvageaxis",
@@ -1292,7 +1295,7 @@
    "action": "v_salvage_focus_left",
    "dangerous": false,
    "pressMs": 90,
-   "evidence": "Official telemetry action list, Star Citizen 5.0; no default key"
+   "evidence": "Star Citizen defaultProfile.xml, 4.10/5.0 action names"
   },
   {
    "id": "salvageright",
@@ -1302,7 +1305,7 @@
    "action": "v_salvage_focus_right",
    "dangerous": false,
    "pressMs": 90,
-   "evidence": "Official telemetry action list, Star Citizen 5.0; no default key"
+   "evidence": "Star Citizen defaultProfile.xml, 4.10/5.0 action names"
   },
   {
    "id": "salvagefracture",
@@ -1312,7 +1315,7 @@
    "action": "v_salvage_focus_fracture",
    "dangerous": false,
    "pressMs": 90,
-   "evidence": "Official telemetry action list, Star Citizen 5.0; no default key"
+   "evidence": "Star Citizen defaultProfile.xml, 4.10/5.0 action names"
   },
   {
    "id": "salvagedisintegrate",
