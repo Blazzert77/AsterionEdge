@@ -2,7 +2,11 @@
 
 La version 0.3.4 devinait l’état du vaisseau. Celle-ci lit les vraies données que Star Citizen 5.0 envoie.
 
-Portes, leurres, lumières, modes et puissance ont été essayés dans le jeu. Les pages Minage et Salvage, le verrouillage des portes et la tablette ont été testés en simulation : si quelque chose cloche, dis-le dans les [issues](https://github.com/Blazzert77/AsterionEdge/issues).
+Portes, leurres, lumières, modes et puissance ont été essayés dans le jeu. Les pages Minage et Salvage et la tablette ont été testées en simulation : si quelque chose cloche, dis-le dans les [issues](https://github.com/Blazzert77/AsterionEdge/issues).
+
+## Problèmes connus, corrigés dans la prochaine version
+- **Verrouiller ou déverrouiller les portes** ne marche pas encore : le bouton affiche « SANS EFFET EN JEU ». L’état affiché, lui, est le bon.
+- Pendant un voyage quantum, les moteurs peuvent être annoncés en état critique à tort.
 
 ## Nouveau cockpit, vraies données
 - Boucliers par face, état global, carburant, quantum, boost, portes, verrous, train, lumières et composants en direct.
@@ -25,7 +29,6 @@ Même cockpit, mise en page dédiée, en paysage ou en portrait. Connexion par Q
 ## Vaisseau
 - **Leurres** : reste appuyé pour en charger plusieurs, ils partent quand tu relâches.
 - **Mode NAV** : leurres et brouilleurs disparaissent, puisque le jeu les coupe. Carte, caméra et mode prennent leur place.
-- **Verrouillage des portes** : le jeu ignore sa commande « basculer ». Asterion utilise « verrouiller » et « déverrouiller ». Si le jeu ne réagit pas, le bouton le dit.
 
 ## Des touches pour tout, sans perdre les tiennes
 Sur la version du jeu testée, l’API officielle a refusé toutes les commandes. Celles qui marchaient passaient par leur touche clavier ; portes, verrous et émotes n’en ont aucune par défaut.
