@@ -115,7 +115,6 @@ html[data-animations=off] .blink,html[data-animations=off] .glow{animation:none}
 .c-last{flex:1 1 0;display:flex;flex-direction:column;gap:16px;min-height:0}.c-stale{padding:12px 18px;font-size:23px;font-weight:700;color:#1A1204;background:var(--wa)}.c-two{flex:1 1 0;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:28px}
 .c-tile .progress{position:absolute;left:0;bottom:0;height:8px;width:0;background:var(--bad)}
 #stage .c-pad .c-b.s{font-size:15px;padding:0 2px}
-#stage .c-fix{display:flex;align-items:center;gap:8px;margin-left:auto}#stage .c-fix.al{color:#1A1204;background:var(--wa);border-color:var(--wa)}#stage .c-fix.un{opacity:.6}#stage .c-fix[hidden]{display:none}#stage .c-fix[hidden]+.c-tab{margin-left:auto}
 .c-ring .hull{display:flex;flex-direction:column;align-items:center;gap:2px}.c-ring .hull .c-k{font-size:14px}
 #stage .c-sys .sw{height:36px;width:112px;flex-shrink:0;padding:0;font-size:15px}
 #stage .c-note{width:100%;height:56px;padding:0 16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:22px;font-weight:700;letter-spacing:.02em;border:0;border-radius:var(--radius);color:#1A1204;background:var(--wa)}#stage .c-note.crit{color:#1D0206;background:var(--bad)}#stage .c-note[hidden]{display:none}

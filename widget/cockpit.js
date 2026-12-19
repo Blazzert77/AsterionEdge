@@ -31,6 +31,7 @@ window.AsterionCockpit=(link)=>{
   // Orders leave one after the other, so quick taps on + are all counted.
   let chain=Promise.resolve(),waiting=0;
   function press(id,button){
+    if((id==='decoy'||id==='noise')&&d.states?.master===true)toast('Mode NAV : le jeu coupe les leurres. Repasse en SCM.');
     const a=act(id);
     if(!connected){toast('Companion déconnecté.');return;}
     const noKey=!state?.simulation&&!a?.input&&state?.keys?.ready&&state.keys.missing>0;
@@ -72,7 +73,7 @@ window.AsterionCockpit=(link)=>{
     const decoy=id==='decoy';const b=el('button','c-tile');b.dataset.action=id;const st=el('span','st');const k=el('span','');
     const sub=el('span','sb');add(sub,ic(decoy?'ir':'em',22),el('span','',decoy?'Missiles IR':'Missiles EM'),k);
     add(b,add(el('span','top'),ic(id,44),el('span','lb',decoy?'Leurre':'Brouilleur'),sub),st);b.onclick=()=>press(id,b);
-    on(()=>{const n=d.ship?.[decoy?'decoys':'noises'],hot=threat();cls(b,'c-tile'+(hot?' al glow':'')+(bound(id)?'':' un')+(b.classList.contains('sent')?' sent':''));text(st,n==null?(bound(id)?'':'À LIER'):n+(n>1?' RESTANTS':' RESTANT'));const kk=key(id);text(k,kk?'· '+kk:'');});return b;
+    on(()=>{const n=d.ship?.[decoy?'decoys':'noises'],hot=threat();cls(b,'c-tile'+(hot?' al glow':'')+(bound(id)?'':' un')+(b.classList.contains('sent')?' sent':''));const nav=d.states?.master===true;text(st,nav?'INACTIF EN NAV':n==null?(bound(id)?'':'À LIER'):n+(n>1?' RESTANTS':' RESTANT'));const kk=key(id);text(k,kk?'· '+kk:'');});return b;
   }
   const small=(id,label,c='c-b')=>{const b=el('button',c,label);b.dataset.action=id;b.onclick=()=>press(id,b);on(()=>{b.classList.toggle('un',!bound(id));});return b;};
   function bar(label,get,low=.25,crit=.1){const e=el('div','c-bar'),v=el('span','c-n'),i=el('i');add(e,add(el('div'),el('span','c-k',label),v),add(el('div','t'),i));on(()=>{const x=get();text(v,pct(x));i.style.transform=`scaleX(${x??0})`;cls(e,'c-bar'+(x==null?'':x<=crit?' crit':x<=low?' low':''));});return e;}
@@ -242,8 +243,7 @@ const w=el('div','c-warn');on(()=>{const e=air();cls(w,'c-warn'+(e.level?' '+e.l
 
     const main=el('main','c-main'),right=el('section','c-panel c-right');
     const tabs=el('div','c-tabs');for(const id of foot?FOOT:data?SHIP:[...SHIP,'pied']){const b=el('button','c-tab'+(id===page?' on':''),NAMES[id]);b.setAttribute('aria-pressed',id===page);b.onclick=()=>choose(id);tabs.append(b);}
-    const fix=el('button','c-tab c-fix');fix.dataset.action='repair';add(fix,ic('tool',26),el('span','','RÉPARER TOUT'));fix.onclick=()=>press('repair',fix);on(()=>{hide(fix,!d.ship);const l=d.ship?.lamps||{},bad=['pwr','wpn','thr','shld','cool','qdrv','radr'].some(k=>l[k]==='major');cls(fix,'c-tab c-fix'+(bad?' al':'')+(bound('repair')?'':' un'));});tabs.append(fix);
-    const auto=el('button','c-tab','AUTO');auto.onclick=()=>link.send('autoPage',state?.autoContext?'0':'1').then(()=>{manual=false;suggested='';refresh();}).catch(e=>toast(e.message));on(()=>{cls(auto,'c-tab'+(state?.autoContext&&!manual?' on':''));auto.title=state?.autoContext?'La page suit ce que tu fais':'Page fixe';});tabs.append(auto);
+    const auto=el('button','c-tab','AUTO');auto.style.marginLeft='auto';auto.onclick=()=>link.send('autoPage',state?.autoContext?'0':'1').then(()=>{manual=false;suggested='';refresh();}).catch(e=>toast(e.message));on(()=>{cls(auto,'c-tab'+(state?.autoContext&&!manual?' on':''));auto.title=state?.autoContext?'La page suit ce que tu fais':'Page fixe';});tabs.append(auto);
     add(right,tabs);if(page==='vol')right.append(quantumBar());
     const bodies={combat:combatBody,composants:partsBody,missions:missionsBody,vaisseau:lastShipBody};
     if(bodies[page])right.append(bodies[page]());

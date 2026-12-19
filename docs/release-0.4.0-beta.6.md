@@ -1,6 +1,6 @@
-# Asterion Edge v0.4.0-beta.5 — Prêt à partager
+# Asterion Edge v0.4.0-beta.6 — Prêt à partager
 
-Corrigé après le deuxième essai dans le jeu. Remplace la beta.4, où le message de température restait affiché en remontant à bord. Cette version n’a pas encore été testée dans Star Citizen.
+Le profil de touches a été chargé dans Star Citizen : 21 touches sur 24 sont passées. Cette version corrige les portes et les verrous, que le jeu range maintenant ailleurs. Cette correction n’a pas encore été testée dans le jeu.
 
 ## Des touches pour tout, sans perdre les tiennes
 Sur la version du jeu testée, l’API officielle a refusé toutes les commandes. Celles qui marchaient passaient par leur touche clavier ; portes, verrous et émotes n’en ont aucune par défaut.
@@ -16,11 +16,13 @@ Sur la version du jeu testée, l’API officielle a refusé toutes les commandes
 
 ## Changé
 - **Puissance** : plus de niveaux affichés, le jeu ne les envoie pas. À la place, l’état réel allumé ou éteint, à toucher pour basculer armes, moteurs et boucliers.
-- **Réparer tout** à côté d’AUTO. Star Citizen peut refuser une touche clavier pour cette action.
+- Leurres et brouilleurs : « INACTIF EN NAV » s’affiche quand le mode NAV les coupe.
 - Armes : le vrai modèle, regroupé quand il y en a plusieurs. « À VÉRIFIER » indique le mode NAV ou l’alimentation coupée.
 - FPS jeu et FPS serveur séparés.
 - « VOIR MES COMPOSANTS » ferme aussi l’alerte.
 - « Écran du jeu » retiré.
 
 ## Ce que Star Citizen n’envoie pas
+« Réparer tout » n’accepte aucune touche clavier et n’est pas proposé par l’API : le bouton est retiré.
+
 Dégâts par partie (nez, ailes, propulseurs), coque et blindage séparés, incendies, emplacement des armes, niveaux d’énergie. Rien de tout ça n’est affiché. Le pourcentage au centre est l’état global du vaisseau.

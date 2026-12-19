@@ -27,7 +27,7 @@ try {
     & $DotNetExe publish companion/Asterion.Companion -c $Configuration -r win-x64 --self-contained true -p:PublishReadyToRun=false -o release/Companion
     if($LASTEXITCODE -ne 0){throw 'Publish failed'}
 
-    $widgetOut=Join-Path $projectRoot 'asterion-star-citizen-cockpit-v0.4.0-beta.5.icuewidget'
+    $widgetOut=Join-Path $projectRoot 'asterion-star-citizen-cockpit-v0.4.0-beta.6.icuewidget'
     if(Get-Command icuewidget -ErrorAction SilentlyContinue){
         icuewidget validate widget
         if($LASTEXITCODE -ne 0){throw 'Widget validation failed'}

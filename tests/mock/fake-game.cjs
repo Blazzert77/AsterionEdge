@@ -19,7 +19,7 @@ const streams=new Set();let n=0,denied=0;
 const ACTIONS=['v_toggle_landing_system','v_toggle_all_doors','v_lights','v_eject','v_self_destruct','v_master_mode_cycle','v_atc_request'];
 const server=new grpc.Server();server.addService(svc,{
  TelemetryStream(call){if(!auth(call)){denied++;call.emit('error',deny);return;}const id=++n;streams.add(call);const t=setInterval(()=>{if(!paused)call.write(frame(id));},50);const stop=()=>{clearInterval(t);streams.delete(call);};call.on('cancelled',stop);call.on('close',stop);call.on('error',stop);},
- ListTriggerableActions(call,cb){auth(call)?cb(null,{actions:ACTIONS.map(action_name=>({action_name,category:'x',holdable:action_name==='v_self_destruct'}))}):cb(deny);},
+ ListTriggerableActions(call,cb){auth(call)?cb(null,{actions:ACTIONS.map(action_name=>({action_name,category:/door/.test(action_name)?'moved_by_patch':'x',holdable:action_name==='v_self_destruct'}))}):cb(deny);},
  TriggerGameAction(call,cb){if(!auth(call))return cb(deny);const {action_name:a,hold_ms}=call.request;calls.push({a,hold_ms});if(a==='v_toggle_landing_system')w.gear=w.gear==='RETRACTED'?'DEPLOYED':'RETRACTED';if(a==='v_toggle_all_doors')w.doors[0]=w.doors[0]==='CLOSED'?'OPENED':'CLOSED';if(w.fail)return cb(null,{status:'TRIGGER_GAME_ACTION_STATUS_FAILED',message:'not focused'});cb(null,{status:a==='v_atc_request'?'TRIGGER_GAME_ACTION_STATUS_MAP_INACTIVE':'TRIGGER_GAME_ACTION_STATUS_OK'});}});
 server.bindAsync('127.0.0.1:'+PORT,grpc.ServerCredentials.createInsecure(),e=>{if(e)throw e;console.log('fake game ready');});
 // Test remote control.

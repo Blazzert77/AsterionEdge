@@ -5,7 +5,7 @@ using System.Xml;
 namespace Asterion.Core.Telemetry;
 
 public enum GameLink { Off, Waiting, NoPassphrase, Rejected, Live, Stale }
-public sealed record GameAction(string Name,bool Holdable);
+public sealed record GameAction(string Name,bool Holdable,string Map="");
 public sealed class GrpcException(int status,string message):Exception(message){public int Status{get;}=status;}
 
 /// <summary>Finds the passphrase the game stores in the player's own profile (read-only).</summary>
@@ -101,7 +101,7 @@ public sealed class TelemetryClient(Func<string?> passphrase,Func<bool> wanted,i
         try
         {
             var r=new ProtoReader(await Unary("ListTriggerableActions",[],cancel));var found=new Dictionary<string,GameAction>(StringComparer.Ordinal);
-            while(r.Next()){if(r.Field!=1){r.Skip();continue;}string name="";bool hold=false;var a=r.Message();while(a.Next())if(a.Field==1)name=a.Text();else if(a.Field==3)hold=a.Bool();else a.Skip();if(name!="")found[name]=new(name,hold);}
+            while(r.Next()){if(r.Field!=1){r.Skip();continue;}string name="",map="";bool hold=false;var a=r.Message();while(a.Next())if(a.Field==1)name=a.Text();else if(a.Field==2)map=a.Text();else if(a.Field==3)hold=a.Bool();else a.Skip();if(name!="")found[name]=new(name,hold,map.Length<64&&map.All(c=>c is >='a' and <='z' or >='0' and <='9' or '_')?map:"");}
             actions=found;
         }
         catch(Exception e) when(e is GrpcException or HttpRequestException or InvalidDataException or IOException){actions=new Dictionary<string,GameAction>();}

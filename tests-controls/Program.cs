@@ -35,9 +35,9 @@ Test("Game-format f6+lalt sends modifier first, case-insensitive mouse retained"
  Check(KeyChord.TryParse("KB1_MOUSE4",out c)&&c.MouseButton==1);
 });
 Test("Unlock shortcut cannot be resolved as opening; doors need their own binding",()=>{
- Profile("<ActionMaps><actionmap name='spaceship_general'><action name='v_unlock_all_doors'><rebind input='kb1_mouse4'/></action></actionmap></ActionMaps>");
+ Profile("<ActionMaps><actionmap name='seat_general'><action name='v_unlock_all_doors'><rebind input='kb1_mouse4'/></action></actionmap></ActionMaps>");
  Check(Resolve("doorunlock").Input=="kb1_mouse4");foreach(var id in new[]{"doors","doorsOpen","doorsClose"})Check(Resolve(id).Input=="");
- Profile("<ActionMaps><actionmap name='spaceship_general'><action name='v_toggle_all_doors'><rebind input='kb1_rctrl+o'/></action><action name='v_open_all_doors'><rebind input='kb1_rctrl+i'/></action></actionmap></ActionMaps>");
+ Profile("<ActionMaps><actionmap name='seat_general'><action name='v_toggle_all_doors'><rebind input='kb1_rctrl+o'/></action><action name='v_open_all_doors'><rebind input='kb1_rctrl+i'/></action></actionmap></ActionMaps>");
  Check(Resolve("doors").Input=="kb1_rctrl+o"&&Resolve("doorsOpen").Input=="kb1_rctrl+i"&&Resolve("doorsClose").Input=="");
 });
 Test("Custom master-mode, allocation and self-destruct bindings take precedence",()=>{
@@ -68,7 +68,7 @@ Test("Stable null-config and SemVer protections remain intact",()=>{
 });
 Test("Catalog durations are internally consistent",()=>{foreach(var a in engine.Actions)Check(a.MinimumPressMs>=30&&a.MinimumPressMs<=a.PressMs&&a.PressMs<=a.MaximumPressMs&&a.MaximumPressMs<=1500,a.Id);});
 Test("Game mouse-device profile and port default resolve independently",()=>{
- Profile("<ActionMaps><actionmap name='spaceship_general'><action name='v_toggle_all_doors'><rebind input='mo1_mouse5'/></action><action name='v_toggle_all_doorlocks'><rebind input='mo1_mouse4'/></action></actionmap></ActionMaps>");
+ Profile("<ActionMaps><actionmap name='seat_general'><action name='v_toggle_all_doors'><rebind input='mo1_mouse5'/></action><action name='v_toggle_all_doorlocks'><rebind input='mo1_mouse4'/></action></actionmap></ActionMaps>");
  Check(Resolve("doors").Input=="mo1_mouse5");Check(Resolve("doorlocks").Input=="mo1_mouse4");Check(Resolve("portlocks").Input=="kb1_ralt+k");
 });
 JsonElement Snapshot()=>JsonSerializer.SerializeToElement(engine.Snapshot(),Config.Json);

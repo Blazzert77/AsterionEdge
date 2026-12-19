@@ -1,4 +1,4 @@
-# Asterion Edge v0.4.0-beta.5
+# Asterion Edge v0.4.0-beta.6
 
 Cockpit tactile local pour **CORSAIR XENEON EDGE** et **Star Citizen 5.0**, branché sur la télémétrie officielle du jeu.
 
@@ -9,4 +9,4 @@ Cockpit tactile local pour **CORSAIR XENEON EDGE** et **Star Citizen 5.0**, bran
 - Éjection et autodestruction protégées par maintien.
 - Communication locale uniquement.
 
-Voir les [notes de version](docs/release-0.4.0-beta.5.md), le [guide portable](docs/portable.md) et la [configuration](docs/setup.md).
+Voir les [notes de version](docs/release-0.4.0-beta.6.md), le [guide portable](docs/portable.md) et la [configuration](docs/setup.md).

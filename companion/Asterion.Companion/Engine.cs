@@ -12,7 +12,7 @@ public sealed class Engine : IDisposable
     public readonly object Gate=new();
     public readonly List<ActionSpec> Actions;
     readonly Dictionary<string,DefaultBindingSpec> defaultBindings;
-    public const string CurrentVersion = "0.4.0-beta.5";
+    public const string CurrentVersion = "0.4.0-beta.6";
     readonly ContextMachine machine=new();
     readonly CommandFeedback feedback=new();
     readonly LogTail tail=new();
@@ -92,6 +92,7 @@ public sealed class Engine : IDisposable
             officialRefusals=0;officialWorks=false;
             if(state==GameLink.Live)Add("Télémétrie officielle connectée","STAR CITIZEN");
             Log.Write("Telemetry link: "+state);
+            if(state==GameLink.Live)PrepareKeys();
         }
         Changed?.Invoke();CockpitChanged?.Invoke();
     }
@@ -177,6 +178,8 @@ public sealed class Engine : IDisposable
         }
         Changed?.Invoke();
     }
+    /// <summary>The group an action belongs to in the running game, which moves between patches; the catalog is used until the game has told it.</summary>
+    string GameMap(ActionSpec a)=>Telemetry.Actions.TryGetValue(a.Action,out var live)&&live.Map!=""?live.Map:a.Map;
     ActionSpec[] MissingKeys()=>KeyProfile.Wanted.Select(id=>Actions.FirstOrDefault(a=>a.Id==id)).OfType<ActionSpec>().Where(a=>Resolve(a) is {Input:"",Source:"NON LIÉ" or "AUCUN BINDING CLAVIER"}).ToArray();
     /// <summary>
     /// Puts a ready-made profile in the game's import folder, next to the player's own exports, and keeps a copy of the current keys.
@@ -190,7 +193,7 @@ public sealed class Engine : IDisposable
         try
         {
             string? own=File.Exists(Profile)?File.ReadAllText(Profile):null;
-            string xml=KeyProfile.Build(own,missing.Select(a=>(a.Map,a.Action)),defaultBindings.Values.Select(d=>d.Input));
+            string xml=KeyProfile.Build(own,missing.Select(a=>(GameMap(a),a.Action)),defaultBindings.Values.Select(d=>d.Input));
             string folder=Path.Combine(BranchPath,"USER","Client","0","Controls","Mappings"),file=Path.Combine(folder,KeyProfile.FileName);
             if(!File.Exists(file)||File.ReadAllText(file)!=xml)
             {
@@ -210,7 +213,8 @@ public sealed class Engine : IDisposable
         if(Config.Overrides.TryGetValue(action.Id,out var manual)&&KeyChord.TryParse(manual.Input,out _))
             return(manual.Input,Math.Clamp(manual.PressMs,action.MinimumPressMs,action.MaximumPressMs),"MANUEL");
 
-        var matches=bindings.Where(b=>string.Equals(b.Map,action.Map,StringComparison.OrdinalIgnoreCase)
+        string gameMap=GameMap(action);
+        var matches=bindings.Where(b=>(string.Equals(b.Map,action.Map,StringComparison.OrdinalIgnoreCase)||string.Equals(b.Map,gameMap,StringComparison.OrdinalIgnoreCase))
                                       && string.Equals(b.Action,action.Action,StringComparison.OrdinalIgnoreCase)).ToArray();
         var keyboard=matches.Where(b=>b.Status=="BOUND" && (b.Input.StartsWith("kb1_",StringComparison.OrdinalIgnoreCase)||b.Input.StartsWith("mo1_",StringComparison.OrdinalIgnoreCase)))
                             .Select(b=>b.Input).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
@@ -309,11 +313,19 @@ public sealed class Engine : IDisposable
             if(Official(id) is {} action&&await ExecuteOfficial(spec,action,KeyChord.TryParse(b.Input,out _)))return;
             if(!KeyChord.TryParse(b.Input,out var chord))throw new InvalidOperationException("Aucune touche : charge le profil de touches Asterion dans Star Citizen");
             if(!Running)throw new InvalidOperationException("Star Citizen is stopped");
+            int? before=Launchers(id);
             await WindowsInput.Send(chord,b.Press);
             lock(Gate){feedback.Sent(id);Add("Command sent: "+spec.Label,"INPUT · STATE UNKNOWN");}
-            Log.Write("Command sent: "+spec.Id);Changed?.Invoke();CockpitChanged?.Invoke();
+            Log.Write("Command sent: "+spec.Id);if(id is "decoy" or "noise")_=CheckLaunch(id,before);Changed?.Invoke();CockpitChanged?.Invoke();
         }
         finally { actionLock.Release(); }
+    }
+    int? Launchers(string id){lock(Gate)return id=="decoy"?shown?.Weapons?.Decoys:id=="noise"?shown?.Weapons?.Noises:null;}
+    /// <summary>Nothing left the launcher: note the situation, so that the reason can be read in the log.</summary>
+    async Task CheckLaunch(string id,int? before)
+    {
+        await Task.Delay(1500);int? after=Launchers(id);if(before==null||after!=before)return;
+        lock(Gate){var v=shown?.Vehicle;Log.Write($"No launch: {id} {before}; mode {v?.Mode}, landed {v?.Landed}, armistice {shown?.Actor?.Armistice}, weapons powered {v?.Power?.Weapons}");}
     }
     /// <returns>false when the game does not take this action any more: the keyboard binding is then tried.</returns>
     async Task<bool> ExecuteOfficial(ActionSpec spec,GameAction action,bool hasKey)
