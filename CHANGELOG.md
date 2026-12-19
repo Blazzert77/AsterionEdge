@@ -1,3 +1,7 @@
+# 0.4.3 — Missile en mode NAV
+
+Bandeau court sans leurres en navigation, avec passage en mode combat. Voir [les notes](docs/release-0.4.3.md).
+
 # 0.4.2 — Mise à jour en un bouton
 
 Version affichée, bouton de mise à jour, widget qui suit la version installée. Voir [les notes](docs/release-0.4.2.md).

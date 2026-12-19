@@ -247,16 +247,21 @@ const w=el('div','c-warn');on(()=>{const e=air();cls(w,'c-warn'+(e.level?' '+e.l
     const go=el('button','c-act p','METTRE À JOUR'),later=el('button','c-act','PLUS TARD');go.onclick=()=>link.send('installUpdate').catch(e=>toast(e.message));later.onclick=()=>{updateOpen=false;refresh();};add(box,tx,go,later);
     on(()=>{const u=state?.update||{};if(!u.available&&!u.step)updateOpen=false;hide(box,!updateOpen);text(h,u.step==='download'?'Téléchargement : '+u.percent+' %':u.step==='install'?'Installation…':'Asterion '+(u.latest||'')+' est disponible');
       text(t,u.step?'Le cockpit va se couper un instant, puis revenir tout seul.':u.error?u.error:'Tu as la '+(u.current||'')+'. Asterion télécharge la nouvelle version, l’installe et redémarre. Tes réglages sont gardés.');hide(go,!!u.step);hide(later,!!u.step);});parent.append(box);}
+  // In NAV the ship cannot drop decoys: the missile is only announced, for five seconds. Back in SCM, the banner returns with the decoys.
+  let navMissile=0;
+  function navQuiet(){const m=(d.alerts||[]).some(a=>a.kind==='missile');if(!m||!nav()){navMissile=0;return false;}if(!navMissile)navMissile=Date.now();return Date.now()-navMissile>=5000;}
   function alertBox(parent){
     let sig='';on(()=>{
-      const a=(d.alerts||[]).find(x=>page!=='combat'||x.kind==='body');const k=a?(a.kind==='missile'?nav():'')+a.id+a.title+a.detail.replace(/\d+/g,''):'';
+      const quiet=navQuiet(),a=(d.alerts||[]).find(x=>(page!=='combat'||x.kind==='body')&&!(quiet&&x.kind==='missile'));const k=a?(a.kind==='missile'?nav():'')+a.id+a.title+a.detail.replace(/\d+/g,''):'';
       const old=parent.querySelector(':scope > .c-alert:not(.keys)');if(k===sig){if(a&&old){const s=old.querySelector('.dt');if(s)text(s,a.detail);}return;}
       sig=k;extra=[];const from=live.length;old?.remove();if(!a)return;
       const box=el('div','c-alert '+a.kind);box.setAttribute('role','alert');const tx=el('div','tx');add(tx,el('b','blink',a.title));
       const go=(label,fn,p)=>{const b=el('button','c-act'+(p?' p':''),label);b.onclick=fn;return b;};
       const close=label=>go(label,()=>link.send('dismissAlert',a.id).catch(e=>toast(e.message)));const fight=(label,p,to='combat')=>go(label,()=>{if(a.kind==='system')link.send('dismissAlert',a.id).catch(()=>{});choose(to);},p);
-      if(a.kind==='missile'){tx.append(add(el('div','c-cs'),ic('cs',26),el('span','',nav()?'Mode NAV : leurres coupés, repasse en SCM':'Missile CS : aucun leurre sûr, esquive')),add(el('div','row'),fight('PASSER EN COMBAT'),close('FERMER')));
-        for(const id of nav()?['master']:['decoy','noise']){const b=tile(id);box.append(b);}box.prepend(tx);live.splice(from).forEach(f=>{f();extra.push(f);});}
+      if(a.kind==='missile'&&nav()){box.classList.add('slim');tx.append(el('div','c-cs','Pas de leurre en mode NAV'));const hush=()=>{navMissile=1;refresh();};
+        add(box,tx,go('PASSER EN MODE COMBAT',()=>{link.send('action','master').catch(e=>toast(e.message));hush();choose('combat');},1),go('FERMER',hush));}
+      else if(a.kind==='missile'){tx.append(add(el('div','c-cs'),ic('cs',26),el('span','','Missile CS : aucun leurre sûr, esquive')),add(el('div','row'),fight('PASSER EN COMBAT'),close('FERMER')));
+        for(const id of ['decoy','noise']){const b=tile(id);box.append(b);}box.prepend(tx);live.splice(from).forEach(f=>{f();extra.push(f);});}
       else{tx.append(el('span','dt',a.detail));box.append(tx);if(a.kind==='attack')box.append(fight('COMBAT',1),close('JE RESTE EN VOL'));else if(a.kind==='system')box.append(fight('VOIR MES COMPOSANTS',1,'composants'),close('FERMER'));else box.append(close('FERMER'));}
       parent.append(box);
     });
