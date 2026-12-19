@@ -27,7 +27,7 @@ public static class FrameDecoder
         {
             case 1:f.Phase=(GamePhase)r.Int();break;
             case 2:f.MenuOpen=r.Bool();break;
-            case 5:{f.HasDebug=true;var d=r.Message();string? id=null,name=null;while(d.Next())switch(d.Field){case 1:f.Fps=d.Float();break;case 8:{var sv=d.Message();f.ServerFps=0;while(sv.Next())if(sv.Field==1)f.ServerFps=sv.Float();else sv.Skip();break;}case 10:id=d.Text();break;case 11:name=d.Text();break;default:d.Skip();break;}f.Shard=string.IsNullOrEmpty(name)?id:name;break;}
+            case 5:{f.HasDebug=true;var d=r.Message();string? id=null,name=null;while(d.Next())switch(d.Field){case 1:f.Fps=d.Float();break;case 7:{var n=d.Message();f.Ping=0;f.PacketLoss=0;while(n.Next())if(n.Field==1)f.Ping=n.Float();else if(n.Field==2)f.PacketLoss=n.Float();else n.Skip();break;}case 8:{var sv=d.Message();f.ServerFps=0;while(sv.Next())if(sv.Field==1)f.ServerFps=sv.Float();else sv.Skip();break;}case 10:id=d.Text();break;case 11:name=d.Text();break;default:d.Skip();break;}f.Shard=string.IsNullOrEmpty(name)?id:name;break;}
             default:r.Skip();break;
         }
     }
@@ -58,7 +58,7 @@ public static class FrameDecoder
     {
         while(r.Next())switch(r.Field)
         {
-            case 1:{var s=r.Message();while(s.Next())switch(s.Field){case 1:v.Landed=s.Bool();break;case 2:v.Gear=(Deploy)s.Int();break;case 3:v.Vtol=(Deploy)s.Int();break;default:s.Skip();break;}break;}
+            case 1:{var s=r.Message();while(s.Next())switch(s.Field){case 1:v.Landed=s.Bool();break;case 2:v.Gear=(Deploy)s.Int();break;case 3:v.Vtol=(Deploy)s.Int();break;case 4:v.Transformation=(Deploy)s.Int();break;default:s.Skip();break;}break;}
             case 2:{var s=r.Message();while(s.Next())switch(s.Field){case 1:v.Coupled=ReadToggle(s.Message());break;case 2:v.Esp=ReadToggle(s.Message());break;case 3:v.Gravity=ReadToggle(s.Message());break;case 4:v.GSafe=ReadToggle(s.Message());break;case 7:v.SpeedLimiter=ReadToggle(s.Message());break;case 8:v.Proximity=ReadToggle(s.Message());break;case 19:v.LightAmplification=s.Bool();break;default:s.Skip();break;}break;}
             case 3:{var i=r.Message();while(i.Next())switch(i.Field)
                 {
@@ -75,6 +75,7 @@ public static class FrameDecoder
         while(r.Next())switch(r.Field)
         {
             case 1:{var s=r.Message();while(s.Next())if(s.Field==8)w.GimbalsLocked=s.Bool();else s.Skip();break;}
+            case 3:w.Group=r.Text();break;
             case 4:{var i=r.Message();string name="";bool powered=false,ready=false;while(i.Next())switch(i.Field){case 1:name=i.Text();break;case 2:powered=i.Bool();break;case 3:ready=i.Bool();break;default:i.Skip();break;}w.Items.Add(new(name,powered,ready));break;}
             case 5:{var c=r.Message();int type=0,amount=0;while(c.Next())if(c.Field==1)type=c.Int();else if(c.Field==2)amount=c.Int();else c.Skip();
                 if(type==1)w.Decoys=(w.Decoys??0)+amount;else if(type==2)w.Noises=(w.Noises??0)+amount;break;}
@@ -87,7 +88,7 @@ public static class FrameDecoder
         var a=new Actor();
         while(r.Next())switch(r.Field)
         {
-            case 1:{var v=r.Message();while(v.Next())switch(v.Field){case 1:a.Health=ReadGauge(v.Message());break;case 2:a.Oxygen=ReadGauge(v.Message());break;case 3:a.Hunger=ReadGauge(v.Message());break;case 4:a.Thirst=ReadGauge(v.Message());break;case 5:a.BodyTemperature=ReadGauge(v.Message());break;case 7:a.HeartRate=v.Float();break;case 8:a.LocalGravity=v.Float();break;case 9:a.Pressure=v.Float();break;default:v.Skip();break;}break;}
+            case 1:{var v=r.Message();while(v.Next())switch(v.Field){case 1:a.Health=ReadGauge(v.Message());break;case 2:a.Oxygen=ReadGauge(v.Message());break;case 3:a.Hunger=ReadGauge(v.Message());break;case 4:a.Thirst=ReadGauge(v.Message());break;case 5:a.BodyTemperature=ReadGauge(v.Message());break;case 7:a.HeartRate=v.Float();break;case 8:a.LocalGravity=v.Float();break;case 9:a.Pressure=v.Float();break;case 10:a.Intoxication=v.Int();break;default:v.Skip();break;}break;}
             case 2:{var s=r.Message();while(s.Next())switch(s.Field)
                 {
                     case 1:a.Locomotion=(Locomotion)s.Int();break;case 2:a.Role=(CrewRole)s.Int();break;case 4:a.Uec=s.Long();break;case 5:a.Mode=(OperatorMode)s.Int();break;

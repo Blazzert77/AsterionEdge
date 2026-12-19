@@ -1396,6 +1396,56 @@
    "dangerous": false,
    "pressMs": 90,
    "evidence": "Game action without a default key; bind it in Star Citizen"
+  },
+  {
+   "id": "panic",
+   "label": "Leurres : tir panique",
+   "page": "Combat",
+   "map": "spaceship_defensive",
+   "action": "v_weapon_countermeasure_decoy_launch_panic",
+   "dangerous": false,
+   "pressMs": 90,
+   "evidence": "Star Citizen defaultProfile.xml, 5.0 action names"
+  },
+  {
+   "id": "cargo",
+   "label": "Demander le chargement cargo",
+   "page": "Flight",
+   "map": "spaceship_movement",
+   "action": "v_atc_loading_area_request",
+   "dangerous": false,
+   "pressMs": 90,
+   "evidence": "Star Citizen defaultProfile.xml, 5.0 action names"
+  },
+  {
+   "id": "dock",
+   "label": "Demander l’amarrage",
+   "page": "Flight",
+   "map": "spaceship_docking",
+   "action": "v_toggle_docking_request",
+   "dangerous": false,
+   "pressMs": 90,
+   "evidence": "Star Citizen defaultProfile.xml, 5.0 action names"
+  },
+  {
+   "id": "hail",
+   "label": "Contacter la cible",
+   "page": "Flight",
+   "map": "spaceship_target_hailing",
+   "action": "v_target_hail",
+   "dangerous": false,
+   "pressMs": 90,
+   "evidence": "Star Citizen defaultProfile.xml, 5.0 action names"
+  },
+  {
+   "id": "transform",
+   "label": "Changer de configuration",
+   "page": "Flight",
+   "map": "spaceship_movement",
+   "action": "v_transform_cycle",
+   "dangerous": false,
+   "pressMs": 90,
+   "evidence": "Star Citizen defaultProfile.xml, 5.0 action names"
   }
  ]
 }

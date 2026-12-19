@@ -1,4 +1,4 @@
-# Asterion Edge v0.4.0-beta.7
+# Asterion Edge v0.4.0-beta.8
 
 Cockpit tactile local pour **Star Citizen 5.0**, sur **CORSAIR XENEON EDGE**, **tablette Android** ou **iPad**, branché sur la télémétrie officielle du jeu.
 
@@ -9,4 +9,4 @@ Cockpit tactile local pour **Star Citizen 5.0**, sur **CORSAIR XENEON EDGE**, **
 - Éjection et autodestruction protégées par maintien.
 - Communication locale uniquement : ce PC, et tes tablettes sur le même Wi-Fi si tu les actives.
 
-Voir les [notes de version](docs/release-0.4.0-beta.7.md), le [guide portable](docs/portable.md) et le [guide tablette](docs/tablette.md) et la [configuration](docs/setup.md).
+Voir les [notes de version](docs/release-0.4.0-beta.8.md), le [guide portable](docs/portable.md) et le [guide tablette](docs/tablette.md) et la [configuration](docs/setup.md).

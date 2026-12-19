@@ -42,14 +42,14 @@ window.AsterionCockpit=(link)=>{
 
   // id, label, icon, [text on, text off], warn when on, invert
   const T={doors:['Portes','doors',['OUVERTES','FERMÉES'],1],doorlocks:['Verrous','lockd',['VERROUILLÉ','DÉVERROUILLÉ']],lights:['Lumières','lights',['ALLUMÉES','ÉTEINTES']],lightamp:['Vision nuit','eye',['ACTIVE','COUPÉE']],gear:['Train','gear',['SORTI','RENTRÉ'],1],master:['Mode','master',['NAV','SCM']],vtol:['VTOL','vtol',['DÉPLOYÉ','RENTRÉ'],1],decoupled:['Couplage','dec',['DÉCOUPLÉ','COUPLÉ'],1],gsafe:['G-Safe','g',['ACTIF','COUPÉ']],esp:['ESP','esp',['ACTIF','COUPÉ']],limiter:['Limiteur','lim',['ACTIF','COUPÉ']],gravity:['Gravité','grav',['ACTIF','COUPÉ']],proximity:['Proximité','prox',['ACTIF','COUPÉ']],gimbal:['Cardans','pin',['BLOQUÉS','LIBRES']],weapons:['Armes','weap',['ALLUMÉES','COUPÉES']],engines:['Moteurs','eng',['ALLUMÉS','COUPÉS']],shields:['Boucliers','sh',['ALLUMÉS','COUPÉS']],
-    landing:['ATC','atc'],startup:['Démarrage','ship'],scan:['Scan','scan'],ping:['Ping','ping'],camera:['Caméra','cam'],starmap:['Carte','map'],mobiglas:['mobiGlas','mobi'],brake:['Frein spatial','brake'],helmet:['Casque','helm'],wipe:['Essuyer visière','eye'],repair:['Réparer tout','tool'],shieldsMax:['Boucliers max','sh'],attacker:['Attaquant','dia'],hostile:['Hostile suivant','dia'],lock:['Verrouiller','lock'],
-    miningmode:['Mode minage','mod'],lasertype:['Type de laser','lock'],jettison:['Larguer volatil','dn'],miningmodule1:['Module 1','mod'],miningmodule2:['Module 2','mod'],miningmodule3:['Module 3','mod'],
-    salvagemode:['Mode salvage','mod'],salvagecycle:['Module suivant','mod'],salvagesizeUp:['Écart +','up'],salvagesizeDown:['Écart −','dn'],salvageaxis:['Axe','master'],salvageleft:['Tête gauche','dia'],salvageright:['Tête droite','dia'],salvagefocus:['Toutes','dia'],salvagefracture:['Fracture','mis'],salvagedisintegrate:['Désintégrer','scan'],
+    landing:['ATC','atc'],startup:['Démarrage','ship'],scan:['Scan','scan',['ACTIF','INACTIF']],ping:['Ping','ping'],camera:['Caméra','cam'],starmap:['Carte','map'],mobiglas:['mobiGlas','mobi'],brake:['Frein spatial','brake'],helmet:['Casque','helm'],wipe:['Essuyer visière','eye'],repair:['Réparer tout','tool'],shieldsMax:['Boucliers max','sh'],attacker:['Attaquant','dia'],hostile:['Hostile suivant','dia'],lock:['Verrouiller','lock'],
+    miningmode:['Mode minage','mod',['ACTIF','INACTIF']],jettison:['Larguer volatil','dn'],panic:['Tir panique','decoy'],autoland:['Atterrissage auto','gear'],cargo:['Charger cargo','dn'],dock:['Amarrage','dec'],portlocks:['Verrous des ports','lockd'],hail:['Contacter cible','atc'],transform:['Configuration','vtol',['DÉPLOYÉE','REPLIÉE']],miningmodule1:['Module 1','mod'],miningmodule2:['Module 2','mod'],miningmodule3:['Module 3','mod'],
+    salvagemode:['Mode salvage','mod',['ACTIF','INACTIF']],salvagesizeUp:['Écart +','up'],salvagesizeDown:['Écart −','dn'],salvageleft:['Tête gauche','dia'],salvageright:['Tête droite','dia'],salvagefocus:['Raclage','dia'],salvagefracture:['Fracture','mis'],salvagedisintegrate:['Désintégrer','scan'],
     salute:['Salut','emo'],wave:['Signe','emo'],greet:['Bonjour','emo'],agree:['Accord','emo'],clap:['Applaudir','emo'],laugh:['Rire','emo'],point:['Pointer','emo'],come:['Venir','emo']};
   const GRIDS={vol:[4,['doors','doorlocks','lights','lightamp','gear','master','landing','startup','decoy','noise','decoupled','vtol']],
-    plus:[5,['gsafe','esp','limiter','gravity','proximity','gimbal','weapons','engines','shields','brake','scan','ping','camera','starmap','mobiglas']],
-    minage:[4,['miningmode','lasertype','miningmodule1','miningmodule2','miningmodule3','jettison','scan','ping']],
-    salvage:[5,['salvagemode','salvagecycle','salvagesizeUp','salvagesizeDown','salvageaxis','salvageleft','salvageright','salvagefocus','salvagefracture','salvagedisintegrate']],
+    plus:[6,['gsafe','esp','limiter','gravity','proximity','gimbal','autoland','cargo','dock','portlocks','hail','brake','scan','ping','camera','starmap','mobiglas','transform']],
+    minage:[4,['miningmode','miningmodule1','miningmodule2','miningmodule3','jettison','scan','ping','lights']],
+    salvage:[3,['salvagemode','salvagefocus','salvagefracture','salvagedisintegrate','scan','lights']],
     pied:[4,['helmet','wipe','mobiglas','starmap','salute','wave','greet','agree','clap','laugh','point','come']]};
   const NAMES={vol:'VOL',combat:'COMBAT',composants:'COMPOSANTS',missions:'MISSIONS',minage:'MINAGE',salvage:'SALVAGE',plus:'PILOTAGE',pied:'À PIED',vaisseau:'MON VAISSEAU'};
   const SHIP=['vol','combat','composants','missions','minage','salvage','plus'],FOOT=['pied','vaisseau','missions'];
@@ -57,17 +57,26 @@ window.AsterionCockpit=(link)=>{
   function tile(id){
     if(id==='decoy'||id==='noise')return counter(id);
     const [label,icon,words,warn]=T[id];const b=el('button','c-tile');b.dataset.action=id;
-    const st=el('span','st');add(b,add(el('span','top'),ic(icon),el('span','lb',label)),st);if(id==='jettison')holdable(b,id);else b.onclick=()=>press(id,b);
+    const st=el('span','st');add(b,add(el('span','top'),ic(icon),el('span','lb',label)),st);if(id==='jettison')holdable(b,id);else if(id==='ping'||id==='brake')chargeable(b,id);else b.onclick=()=>press(id,b);
     on(()=>{
       let v=d.states?.[id],mark='',known=typeof v==='boolean';
       if(words&&!known){const i=act(id)?.indicator;if(i&&typeof i.active==='boolean'){v=i.active;known=true;mark=i.source==='ESTIMATED'?' ≈':'';}}
       const ok=bound(id),moving=(d.moving||[]).includes(id);
       cls(b,'c-tile'+(known&&v?(warn?' wa':' on'):'')+(ok?'':' un')+(b.classList.contains('sent')?' sent':''));
-      text(st,id==='doorlocks'&&d.locksIgnored?'SANS EFFET EN JEU':moving?'EN COURS…':words&&known?(v?words[0]:words[1])+mark:!ok&&connected?'À LIER':words?'ÉTAT ?':id==='jettison'?'MAINTENIR':'');
+      text(st,charging?.id===id?'MAINTENU '+((Date.now()-charging.from)/1000).toFixed(1).replace('.',',')+' s':(d.ignored||[]).includes(id)?'SANS EFFET EN JEU':moving?'EN COURS…':words&&known?(v?words[0]:words[1])+mark:!ok&&connected?'À LIER':words?'ÉTAT ?':['jettison','ping','brake'].includes(id)?'MAINTENIR':'');
       b.title=ok?(act(id)?.official?'Commande officielle Star Citizen':key(id)):'Aucune touche : appuie pour la configurer';
     });return b;
   }
   const nav=()=>d.states?.master===true;
+  // Buttons that this ship cannot use are left out: side heads exist on the Vulture only, VTOL and configurations on some ships.
+  const vulture=()=>/vulture/i.test(d.ship?.cls||'');
+  function grid(){
+    let [n,ids]=GRIDS[page];
+    if(page==='vol'){if(nav())ids=ids.map(i=>({decoy:'starmap',noise:'camera'}[i]||i));if(d.hasVtol===false)ids=ids.map(i=>i==='vtol'?'autoland':i);}
+    if(page==='plus'&&d.ship&&d.states?.transform==null)ids=ids.filter(i=>i!=='transform').concat(d.hasVtol===false?['lights']:['vtol']);
+    if(page==='salvage'&&vulture()){n=5;ids=['salvagemode','salvagefocus','salvageleft','salvageright','scan','salvagefracture','salvagedisintegrate','salvagesizeUp','salvagesizeDown','lights'];}
+    return [n,ids];
+  }
   const threat=()=>(d.alerts||[]).some(a=>a.kind==='missile')||['minor','major'].includes(d.ship?.lamps?.misl);
   function counter(id){
     const decoy=id==='decoy';const b=el('button','c-tile');b.dataset.action=id;const st=el('span','st');const k=el('span','');
@@ -84,7 +93,7 @@ window.AsterionCockpit=(link)=>{
       const c=charging={id,from:Date.now(),done:false};try{b.setPointerCapture(e.pointerId);}catch{}
       const before=d.ship?.decoys;b.classList.add('loading');const draw=setInterval(()=>{p.style.width=Math.min(100,(Date.now()-c.from)/50)+'%';refresh();},60);
       const started=chain.then(()=>{const r=link.send('charge',id,8000);if(c.done)link.raw({type:'chargeEnd'});c.sent=true;return r;});chain=started.catch(()=>{});
-      started.then(()=>setTimeout(()=>{const n=before-d.ship?.decoys;if(n>0)toast(n+(n>1?' leurres lancés':' leurre lancé'));},900)).catch(x=>toast(x.message)).finally(()=>{c.done=true;clearInterval(draw);p.style.width='0';b.classList.remove('loading');if(charging===c)charging=null;refresh();});
+      started.then(()=>setTimeout(()=>{const n=before-d.ship?.decoys;if(id==='decoy'&&n>0)toast(n+(n>1?' leurres lancés':' leurre lancé'));},900)).catch(x=>toast(x.message)).finally(()=>{c.done=true;clearInterval(draw);p.style.width='0';b.classList.remove('loading');if(charging===c)charging=null;refresh();});
     };
     b.onpointerup=b.onpointercancel=b.onlostpointercapture=endCharge;
   }
@@ -121,7 +130,7 @@ window.AsterionCockpit=(link)=>{
     if(!combat)add(right,ammo);
     const strip=el('div','c-cells');
     const mode=cell('Mode',()=>[d.states?.master==null?'—':d.states.master?'NAV':'SCM','ac']),doors=cell('Portes',yes('doors','Ouvertes','Fermées','wa','ok')),locks=cell('Verrous',yes('doorlocks','Verrouillé','Ouverts','ok','wa')),gear=cell('Train',yes('gear','Sorti','Rentré','wa','ok'));
-    add(strip,mode,gear,doors,locks);if(!combat)add(strip,cell('Lumières',yes('lights','Allumées','Éteintes')),cell('Posé',()=>d.ship?(d.ship.landed?'Oui':'Non'):'—'));
+    add(strip,mode,gear,doors,locks);if(!combat)add(strip,cell('Lumières',yes('lights','Allumées','Éteintes')),cell('Sol à',()=>d.ship?.landed?['Posé','ok']:d.ship?.altitude==null?'—':dist(d.ship.radar)));
     add(p,add(el('div','c-full'),sp,ring(),right));
     if(combat)add(p,add(el('div','c-cells'),cell('G',()=>d.ship?.g==null?'—':num(d.ship.g)),cell('Altitude',()=>dist(d.ship?.altitude)),cell('Lumières',yes('lights','Allumées','Éteintes')),cell('CrimeStat',()=>[d.crime,d.crime>0?'wa':'ok'])));
     const lamps=el('div','c-lamps');for(const id of ['pwr','wpn','thr','shld','cool','qdrv','radr','prox','hit','misl']){const l=el('div','',id.toUpperCase());on(()=>{const v=d.ship?.lamps?.[id]||'unknown';cls(l,v+(v==='major'?' blink':''));});lamps.append(l);}
@@ -163,6 +172,7 @@ const w=el('div','c-warn');on(()=>{const e=air();cls(w,'c-warn'+(e.level?' '+e.l
     if(sw&&page==='composants'){const b=small(sw,'','c-b s sw');r.append(b);on(()=>{const v=d.states?.[sw];hide(b,v==null);text(b,v?'COUPER':'ALLUMER');b.setAttribute('aria-label',(v?'Couper : ':'Allumer : ')+label);});}
     on(()=>{let v=sysState(lamp,pow);if(sw&&d.states?.[sw]===false&&v!=='major')v='off';const note=lamp&&(v==='minor'||v==='major')?d.ship?.notes?.[lamp]:v==='off'&&!sw?'S’allume sur les écrans du vaisseau, dans le jeu':'';cls(r,'r '+v);text(e,WORD[v]);text(n,note||'');hide(n,!note);});return r;}
   const SYS=[['Générateur','pwr','pwr','pwr'],['Boucliers','sh','shld',null,'shields'],['Armes','weap','wpn',null,'weapons'],['Moteurs','eng','thr',null,'engines'],['Refroidissement','cool','cool','cool'],['Radar','ping','radr','radr'],['Moteur quantum','map','qdrv',null],['Survie','heal',null,'life']];
+  function gunTitle(){const h=el('div','c-h');on(()=>text(h,'Mes armes'+(d.ship?.group?' · '+d.ship.group:'')));return h;}
   // The game sends each weapon's model, not where it is mounted: identical ones are counted together.
   function gunList(max){const list=el('div','c-sys');list.style.flex='1 1 0';let sig='';
     on(()=>{const g=d.ship?.weapons||[],k=JSON.stringify(g);if(k===sig)return;sig=k;list.replaceChildren();if(!g.length)list.append(add(el('div','r unknown'),el('span','','Aucune arme signalée')));
@@ -172,14 +182,14 @@ const w=el('div','c-warn');on(()=>{const e=air();cls(w,'c-warn'+(e.level?' '+e.l
       if(by.size>max)list.append(el('div','c-k',`+ ${by.size-max} autres modèles`));});return list;}
   function combatBody(){
     const b=el('div','c-body');const s=el('div','c-sys');s.style.cssText='flex:1 1 0;min-width:380px';s.append(el('div','c-h','Mes systèmes'));for(const x of SYS)s.append(sysRow(...x));
-    const w=el('div','c-sys');w.style.cssText='width:420px;flex-shrink:0';add(w,el('div','c-h','Mes armes'),gunList(7));
+    const w=el('div','c-sys');w.style.cssText='width:420px;flex-shrink:0';add(w,gunTitle(),gunList(7));
     const t=el('div','c-pad');t.style.gridTemplateColumns='1fr 1fr';add(t,small('attacker','ATTAQUANT','c-b s'),small('hostile','HOSTILE SUIVANT','c-b s'));add(w,t);
-    const c=el('div','c-grid');c.style.cssText='flex:0 0 250px';c.classList.add('c-cm');if(nav())add(c,tile('master'),tile('shieldsMax'));else add(c,tile('decoy'),tile('noise'),tile('shieldsMax'));
+    const c=el('div','c-grid');c.style.cssText='flex:0 0 250px';c.classList.add('c-cm');if(nav())add(c,tile('master'),tile('shieldsMax'));else add(c,tile('decoy'),tile('noise'),tile('panic'));
     return add(b,s,powerPanel(),w,c);
   }
   function partsBody(){
     const b=el('div','c-body'),s=el('div','c-sys');s.style.flex='1.15 1 0';s.append(el('div','c-h','Mes composants'));for(const x of [...SYS,['Gravité à bord','grav',null,'grav']])s.append(sysRow(...x));
-    const w=el('div','c-sys');w.style.flex='1 1 0';add(w,el('div','c-h','Mes armes'),gunList(7));
+    const w=el('div','c-sys');w.style.flex='1 1 0';add(w,gunTitle(),gunList(7));
     return add(b,s,w);
   }
   function missionsBody(){
@@ -199,18 +209,20 @@ const w=el('div','c-warn');on(()=>{const e=air();cls(w,'c-warn'+(e.level?' '+e.l
     on(()=>{const x=s();hide(body,!x);hide(head,!x);hide(none,!!x);if(x){const min=Math.max(0,Math.round((Date.now()-x.at)/60000));text(head,`${x.name} · relevé ${min<1?'à l’instant':'il y a '+min+' min'}, quand tu as quitté les commandes`);}else text(none,'Aucun vaisseau relevé pour l’instant. Prends les commandes une fois : ses dernières valeurs resteront ici.');});
     return add(b,add(box,head,body,none,el('p','c-tip','Ce n’est pas du direct : Star Citizen n’envoie plus rien sur ton vaisseau dès que tu quittes le siège. Si on l’attaque pendant ton absence, tu ne le verras pas ici.')));
   }
+  // What matters close to a rock, a wreck or the ground.
+  function approach(){const c=el('div','c-cells c-app');add(c,cell('Sol à',()=>d.ship?.landed?['Posé','ok']:d.ship?.altitude==null?'—':dist(d.ship.radar)),cell('Montée / descente',()=>{const v=d.ship?.climb,low=d.ship?.altitude!=null&&d.ship.radar<300;return v==null?'—':[(v>0?'+':'')+num(v)+' m/s',low&&v<-15?'wa':''];}),cell('Vitesse',()=>d.ship?num(d.ship.speed)+' m/s':'—'),cell('Gravité locale',()=>d.body?num(d.body.gravity)+' G':'—'),cell('Mode du siège',()=>({Flight:'Vol',Combat:'Armes',Missile:'Missiles',Scanning:'Scan',Mining:'Minage',Quantum:'Quantum',Refuel:'Ravitaillement',Salvage:'Salvage',Turret:'Tourelle'}[d.mode]||'—')));return c;}
   function quantumBar(){const q=el('div','c-qt'),name=el('b'),eta=el('b','c-n'),m=el('b','c-n'),k=el('span','c-k');add(q,add(el('div','c-cell'),k,name),add(el('div','c-cell'),el('span','c-k','Arrivée dans'),eta),add(el('div','c-cell'),el('span','c-k','Distance restante'),m));
-    on(()=>{const x=d.ship?.quantum,go=x?.state==='Traveling',al=x?.state==='Aligning'&&x.destination;hide(q,!(go||al));q.parentNode?.classList.toggle('short',!!(go||al));if(!go&&!al)return;text(k,go?'Voyage vers':'Alignement '+pct(x.calibration));text(name,x.destination||'Destination inconnue');text(eta,clock(x.eta));text(m,dist(x.meters));});return q;}
+    on(()=>{const x=d.ship?.quantum,go=x?.state==='Traveling',al=x?.state==='Aligning'&&x.destination,cd=x?.state==='Cooldown';hide(q,!(go||al||cd));q.parentNode?.classList.toggle('short',!!(go||al||cd));if(!go&&!al&&!cd)return;text(k,cd?'Moteur quantum':go?'Voyage vers':'Alignement '+pct(x.calibration));text(name,cd?'Refroidissement':x.destination||'Destination inconnue');text(eta,clock(x.eta));text(m,dist(x.meters));});return q;}
   function holdable(b,id){const p=el('span','progress');b.append(p);b.onpointerdown=e=>{const a=act(id);if(!bound(id)){link.configure(id);return;}link.hold(e,a,b,p);};b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>link.cancelHold();b.oncontextmenu=e=>e.preventDefault();}
   function danger(id,label,icon){const b=el('button','c-dz');b.dataset.action=id;const l=el('span','lb',label);l.style.whiteSpace='pre-line';add(b,ic(icon,46),l,el('span','c-k','Maintenir'));holdable(b,id);
     if(id==='eject')on(()=>b.classList.toggle('glow',(d.alerts||[]).some(a=>a.kind==='hull')));return b;}
   // Surroundings of the player on foot. Two limits per value, so that a reading around the limit does not flicker.
   let hot=false,cold=false,rad=false,envKey='',envSince=0,envShown='';
   function air(){
-    const b=d.body,t=b?.outside,r=b?.radiation;if(b){hot=t!=null&&t>=(hot?42:45);cold=t!=null&&t<=(cold?-17:-20);rad=r!=null&&r>0;}
-    const more=[hot||cold?(hot?'CHALEUR ':'FROID ')+Math.round(t)+' °C':'',rad?'RADIATIONS':''].filter(Boolean),ok=b?.breathable;
-    return{level:ok===false?'crit':more.length?'bad':'',key:[ok,hot,cold,rad].join(),text:[ok==null?'AIR : INCONNU':ok?'AIR RESPIRABLE':'AIR NON RESPIRABLE',...more].join(' · '),
-      flash:ok===false?['ATTENTION : AIR NON RESPIRABLE',...more].join(' · '):[ok?'AIR RESPIRABLE, MAIS ATTENTION':'ATTENTION',hot?'TEMPÉRATURE ÉLEVÉE ('+Math.round(t)+' °C)':cold?'FROID INTENSE ('+Math.round(t)+' °C)':'',rad?'RADIATIONS DÉTECTÉES':''].filter(Boolean).join(' : ').replace(' : RAD',' + RAD')};
+    const b=d.body,t=b?.outside,r=b?.radiation;if(b){hot=t!=null&&t>=(hot?42:45);cold=t!=null&&t<=(cold?-17:-20);rad=r!=null&&r>0;}const high=b?.drunk||0;
+    const dose=high>=3?'SURDOSE':high===2?'INTOXIQUÉ':'';const more=[dose,hot||cold?(hot?'CHALEUR ':'FROID ')+Math.round(t)+' °C':'',rad?'RADIATIONS':''].filter(Boolean),ok=b?.breathable;
+    return{level:ok===false||high>=3?'crit':more.length?'bad':'',key:[ok,hot,cold,rad,dose].join(),text:[ok==null?'AIR : INCONNU':ok?'AIR RESPIRABLE':'AIR NON RESPIRABLE',...more].join(' · '),
+      flash:high>=3?'SURDOSE : SOIGNE-TOI VITE':ok===false?['ATTENTION : AIR NON RESPIRABLE',...more].join(' · '):[ok?'AIR RESPIRABLE, MAIS ATTENTION':'ATTENTION',hot?'TEMPÉRATURE ÉLEVÉE ('+Math.round(t)+' °C)':cold?'FROID INTENSE ('+Math.round(t)+' °C)':'',rad?'RADIATIONS DÉTECTÉES':''].filter(Boolean).join(' : ').replace(' : RAD',' + RAD')};
   }
   function watchAir(){
     if(!d.body||d.ship){envShown='';envKey='';if(note?.env)note=null;return;}
@@ -253,7 +265,7 @@ const w=el('div','c-warn');on(()=>{const e=air();cls(w,'c-warn'+(e.level?' '+e.l
     const infos=el('div','c-infos');add(head,infos);for(const [k,get] of [['Lieu',()=>d.place],['Juridiction',()=>d.jurisdiction],['aUEC',()=>d.uec==null?null:num(d.uec)]]){const b=el('b');add(infos,add(el('div','c-info'),el('span','c-k',k),b));on(()=>text(b,get()));}
     // iCUE also counts generated frames, so its value is never far below the game's own: otherwise it measures something else.
     const gameFps=()=>icueFps!=null&&(d.fps==null||icueFps>=d.fps*.8)?Math.round(icueFps):d.fps;
-    for(const [k,get] of [['FPS jeu',gameFps],['FPS serveur',()=>d.serverFps]]){const b=el('b');const c=add(el('div','c-info'),el('span','c-k',k),b);add(infos,c);on(()=>{text(b,get()??'—');c.title=d.link==='Live'&&!d.debug?'Active « Game Telemetry Debug Info » dans les options du jeu':'';});}
+    for(const [k,get] of [['FPS jeu',gameFps],['FPS serveur',()=>d.serverFps],['Ping',()=>d.ping==null?null:d.ping+' ms'+(d.loss>=1?' · '+num(d.loss)+' % perdus':'')]]){const b=el('b');const c=add(el('div','c-info'),el('span','c-k',k),b);add(infos,c);on(()=>{text(b,get()??'—');c.title=d.link==='Live'&&!d.debug?'Active « Game Telemetry Debug Info » dans les options du jeu':'';});}
     const lk=el('div','c-link'),lt=el('span');add(lk,el('i'),lt);on(()=>{const ok=connected&&['Live','Simulation'].includes(d.link);cls(lk,'c-link'+(ok?' on':connected?' wait':''));text(lt,!connected?'COMPANION':d.link==='Live'?(d.officialActions?'JEU':'JEU · LECTURE'):d.link==='Simulation'?'DÉMO':'JEU ?');});
     const set=el('button','c-tab');set.style.cssText='width:60px;padding:0;display:grid;place-items:center;flex-shrink:0';set.setAttribute('aria-label','Réglages');set.append(ic('set',28));set.onclick=()=>link.open('Settings');add(head,lk,set);
 
@@ -263,7 +275,8 @@ const w=el('div','c-warn');on(()=>{const e=air();cls(w,'c-warn'+(e.level?' '+e.l
     add(right,tabs);if(page==='vol')right.append(quantumBar());
     const bodies={combat:combatBody,composants:partsBody,missions:missionsBody,vaisseau:lastShipBody};
     if(bodies[page])right.append(bodies[page]());
-    else{const [n,ids]=GRIDS[page];const g=el('div','c-grid');g.style.gridTemplateColumns=`repeat(${n},minmax(0,1fr))`;for(const id of ids)g.append(tile(nav()&&page==='vol'?{decoy:'starmap',noise:'camera'}[id]||id:id));const b=add(el('div','c-body'),g);if(page==='vol')b.append(powerPanel());right.append(b);}
+    else{const [n,ids]=grid();const g=el('div','c-grid');g.style.gridTemplateColumns=`repeat(${n},minmax(0,1fr))`;for(const id of ids)g.append(tile(id));const b=add(el('div','c-body'),g);
+      if(['vol','minage','salvage'].includes(page))b.append(powerPanel());if(['minage','salvage','plus'].includes(page)&&d.ship)right.append(approach());right.append(b);}
     alertBox(right);keysBox(right);
     add(main,!data?helpPanel():foot?footPanel():shipPanel(),right);
     if(!foot)add(main,add(el('aside','c-rail'),danger('eject','Éjection','eject'),danger('destruct','Auto\ndestruct.','skull')));
@@ -275,7 +288,7 @@ const w=el('div','c-warn');on(()=>{const e=air();cls(w,'c-warn'+(e.level?' '+e.l
     if(d.page!==suggested){suggested=d.page;if(d.page&&follow){page=d.page;manual=false;}}
     // Never leave a ship page open on foot, or the reverse.
     if(d.body&&!d.ship&&!FOOT.includes(page))page='pied';else if(d.ship&&!SHIP.includes(page))page=d.page||'vol';
-    const k=[page,!!(d.ship||d.body),!!d.ship,nav(),fitted].join();
+    const k=[page,!!(d.ship||d.body),!!d.ship,nav(),fitted,d.hasVtol,d.states?.transform==null,vulture()].join();
     if(k!==built&&!link.holding()&&!charging){built=k;build();}
     watchAir();watchKeys();
     for(const f of live.slice())f();for(const f of extra)f();

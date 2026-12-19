@@ -12,14 +12,14 @@ public sealed class Engine : IDisposable
     public readonly object Gate=new();
     public readonly List<ActionSpec> Actions;
     readonly Dictionary<string,DefaultBindingSpec> defaultBindings;
-    public const string CurrentVersion = "0.4.0-beta.7";
+    public const string CurrentVersion = "0.4.0-beta.8";
     readonly ContextMachine machine=new();
     readonly CommandFeedback feedback=new();
     readonly LogTail tail=new();
     readonly Dictionary<string,string> official;
     readonly CockpitLogic cockpit=new();
     int officialRefusals;bool officialWorks;
-    bool keysReady;int missingKeys;bool locksIgnored;
+    bool keysReady;int missingKeys;readonly HashSet<string> ignored=[];readonly Dictionary<string,int> presses=[];
     public readonly Tablets Tablets;
     public readonly TelemetryClient Telemetry;
     readonly MissionBook missions=new();
@@ -107,7 +107,7 @@ public sealed class Engine : IDisposable
             shown=f;var v=f.Vehicle;string key=v?.ClassName??"";
             if(key!=shipKey)
             {
-                locksIgnored=false;                shipKey=key;
+                ignored.Clear();presses.Clear();shipKey=key;
                 
             }
             if(v!=null&&key!=""&&v.HasFlight&&v.Quantum?.State!=QuantumState.Traveling&&!Simulation&&v.Speed>Config.PeakSpeeds.GetValueOrDefault(key)&&v.Speed<3000)Config.PeakSpeeds[key]=v.Speed;
@@ -141,7 +141,7 @@ public sealed class Engine : IDisposable
         lock(Gate)
         {
             var f=Simulation?demo:Telemetry.State==GameLink.Live?shown:null;
-            return CockpitView.Build(f,Simulation?"Simulation":Telemetry.State.ToString(),f==null?"":SuggestedPage(),f==null?[]:cockpit.Alerts,Simulation?265:Config.PeakSpeeds.GetValueOrDefault(shipKey),Telemetry.State==GameLink.Live&&Telemetry.Actions.Count>0,lastShip,missions.Entries,locksIgnored);
+            return CockpitView.Build(f,Simulation?"Simulation":Telemetry.State.ToString(),f==null?"":SuggestedPage(),f==null?[]:cockpit.Alerts,Simulation?265:Config.PeakSpeeds.GetValueOrDefault(shipKey),Telemetry.State==GameLink.Live&&Telemetry.Actions.Count>0,lastShip,missions.Entries,ignored.ToArray());
         }
     }
     public void DismissAlert(string id){lock(Gate)cockpit.Dismiss(id);CockpitChanged?.Invoke();}
@@ -318,10 +318,10 @@ public sealed class Engine : IDisposable
             if(!KeyChord.TryParse(b.Input,out var chord))throw new InvalidOperationException("Aucune touche : charge le profil de touches Asterion dans Star Citizen");
             if(!Running)throw new InvalidOperationException("Star Citizen is stopped");
             int? before=Launchers(id);
-            bool? lockedBefore=id=="doorlocks"?shown?.Vehicle?.DoorsLocked:null;
+            bool? stateBefore;int press;lock(Gate){stateBefore=StateOf(id);press=presses[id]=presses.GetValueOrDefault(id)+1;}
             await WindowsInput.Send(chord,b.Press,release);
             lock(Gate){feedback.Sent(id);Add("Command sent: "+spec.Label,"INPUT · STATE UNKNOWN");}
-            Log.Write("Command sent: "+spec.Id);if(id is "decoy" or "noise")_=CheckLaunch(id,before);if(lockedBefore!=null)_=CheckLocks(lockedBefore.Value);Changed?.Invoke();CockpitChanged?.Invoke();
+            Log.Write("Command sent: "+spec.Id);if(id is "decoy" or "noise")_=CheckLaunch(id,before);if(stateBefore!=null)_=CheckEffect(id,stateBefore.Value,press);Changed?.Invoke();CockpitChanged?.Invoke();
         }
         finally { actionLock.Release(); }
     }
@@ -332,11 +332,17 @@ public sealed class Engine : IDisposable
         await Task.Delay(1500);int? after=Launchers(id);if(before==null||after!=before)return;
         lock(Gate){var v=shown?.Vehicle;Log.Write($"No launch: {id} {before}; mode {v?.Mode}, landed {v?.Landed}, armistice {shown?.Actor?.Armistice}, weapons powered {v?.Power?.Weapons}");}
     }
-    /// <summary>Tells the player when the game took the key but left the locks as they were.</summary>
-    async Task CheckLocks(bool before)
+    bool? StateOf(string id)=>id!="master"&&shown is {} f&&CockpitView.States(f).TryGetValue(id,out var v)?v:null;
+    /// <summary>The key went out: did the ship change? If not, the button says so and the log keeps it. Pressing again meanwhile cancels the check.</summary>
+    async Task CheckEffect(string id,bool before,int press)
     {
-        await Task.Delay(2500);bool? after;lock(Gate){after=shown?.Vehicle?.DoorsLocked;if(after==null)return;locksIgnored=after==before;}
-        if(after==before)Log.Write($"No effect: doorlocks, still {(before?"locked":"unlocked")}");CockpitChanged?.Invoke();
+        await Task.Delay(4000);bool? after;
+        lock(Gate)
+        {
+            after=StateOf(id);if(after==null||presses.GetValueOrDefault(id)!=press)return;
+            if(after==before)ignored.Add(id);else ignored.Remove(id);
+        }
+        if(after==before)Log.Write($"No effect: {id}, still {(before?"on":"off")}");CockpitChanged?.Invoke();
     }
     /// <returns>false when the game does not take this action any more: the keyboard binding is then tried.</returns>
     async Task<bool> ExecuteOfficial(ActionSpec spec,GameAction action,bool hasKey)

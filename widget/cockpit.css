@@ -121,3 +121,4 @@ html[data-animations=off] .blink,html[data-animations=off] .glow{animation:none}
 .c-alert.keys{color:#E4F6FF;background:#0A2B3A;border-color:var(--accent)}.c-alert.keys ol{margin:8px 0;padding-left:28px;font-size:22px;line-height:1.4}.c-alert.keys[hidden]{display:none}
 #stage .c-alert.keys b{color:var(--accent)}#stage .c-alert.keys .c-act{color:#02131B;background:var(--accent);border-color:var(--accent)}
 .c-infos{display:contents}.c-tile .progress.load{height:14px;background:var(--ok);transition:none}#stage .c-tile.loading{border-color:var(--ok)}.c-tile{touch-action:none}
+.c-app .c-cell{height:64px}.c-app+.c-body .c-tile .top{gap:5px}

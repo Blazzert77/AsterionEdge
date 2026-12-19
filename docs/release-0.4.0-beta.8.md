@@ -1,6 +1,19 @@
-# Asterion Edge v0.4.0-beta.7 — Maintenant sur tablette
+# Asterion Edge v0.4.0-beta.8 — Minage, salvage et tablette
 
-Portes, leurres et profil de touches sont validés dans Star Citizen. La tablette, la charge des leurres et le nouveau verrouillage des portes ont été testés en simulation, pas encore dans le jeu ni sur une vraie tablette.
+Portes, leurres et profil de touches sont validés dans Star Citizen. Le reste a été testé en simulation, pas encore dans le jeu ni sur une vraie tablette.
+
+## Minage, salvage, pilotage
+- Hauteur du sol, vitesse de montée ou de descente, gravité et mode du siège sur ces trois pages.
+- Panneau Puissance sur Minage et Salvage.
+- Les boutons Mode minage, Mode salvage et Scan affichent leur état réel.
+- Les têtes gauche et droite et leur écart n’apparaissent que sur le Vulture.
+- Pilotage : atterrissage auto, chargement cargo, amarrage, verrous des ports, contacter la cible. Frein spatial et ping suivent le doigt.
+- Les commandes que le vaisseau n’a pas (VTOL, configuration) sont masquées.
+- Combat : tir panique de leurres et groupe d’armes actif. Ping du serveur en haut. Alerte de surdose à pied.
+- Un bouton qui ne change rien dans le jeu affiche « SANS EFFET EN JEU ».
+
+## Corrigé
+- Le profil de touches remplaçait deux raccourcis d’origine : Alt + clic gauche (fracture / extraction) et Alt + clic droit (axe de salvage). Ils sont rétablis au prochain chargement du profil.
 
 ## Nouveau : tablette Android et iPad
 Même cockpit, mise en page dédiée, en paysage ou en portrait. Connexion par QR code, sur le même Wi-Fi que le PC. Voir le [guide tablette](tablette.md).
@@ -31,5 +44,7 @@ Sur la version du jeu testée, l’API officielle a refusé toutes les commandes
 
 ## Ce que Star Citizen n’envoie pas
 « Réparer tout » n’accepte aucune touche clavier et n’est pas proposé par l’API : le bouton est retiré.
+
+Minage et salvage : puissance du laser, qualité et charge du rocher, remplissage de la soute.
 
 Dégâts par partie (nez, ailes, propulseurs), coque et blindage séparés, incendies, emplacement des armes, niveaux d’énergie. Rien de tout ça n’est affiché. Le pourcentage au centre est l’état global du vaisseau.

@@ -12,7 +12,9 @@ public static class KeyProfile
     public const string FileName="layout_Asterion_exported.xml";
     /// <summary>Catalog ids that need a key, most useful first.</summary>
     public static readonly string[] Wanted=["doors","doorlock","doorunlock","doorlocks","coolersUp","coolersDown","salute","wave","greet","agree","clap","laugh","point","come",
-        "limiter","gsafe","esp","gravity","proximity","lasertype","salvagecycle","salvagesizeUp","salvagesizeDown","salvageaxis","salvagedisintegrate"];
+        "limiter","gsafe","esp","gravity","proximity","salvagesizeUp","salvagesizeDown","salvagedisintegrate","panic"];
+    // Earlier betas gave these a key although the game already has one on the mouse. The game's own shortcut is put back; null = simply forgotten.
+    static readonly Dictionary<string,string?> Restore=new(){["v_toggle_mining_laser_type"]="kb1_lalt+mouse1",["v_salvage_toggle_beam_spacing_axis"]="kb1_lalt+mouse2",["v_salvage_cycle_modifiers_focused"]=null};
     static readonly string[] Pad=["np_1","np_2","np_3","np_4","np_5","np_6","np_7","np_8","np_9","np_0","np_add","np_subtract","np_multiply","np_divide","np_period","np_enter"];
     public static IEnumerable<string> Pool=>new[]{"rctrl","ralt"}.SelectMany(m=>Pad.Select(k=>$"kb1_{m}+{k}"));
     public static string Build(string? playerXml,IEnumerable<(string Map,string Action)> missing,IEnumerable<string> taken)
@@ -22,6 +24,12 @@ public static class KeyProfile
         {
             using var reader=XmlReader.Create(new StringReader(playerXml),new XmlReaderSettings{DtdProcessing=DtdProcessing.Prohibit,XmlResolver=null,MaxCharactersInDocument=8_000_000});
             var root=XDocument.Load(reader).Root!;own=root.DescendantsAndSelf().FirstOrDefault(x=>x.Element("actionmap")!=null||x.Element("options")!=null);
+        }
+        foreach(var a in own?.Descendants("action").ToArray()??[])
+        {
+            if(!Restore.TryGetValue((string?)a.Attribute("name")??"",out var original))continue;
+            foreach(var b in a.Elements("rebind").Where(b=>Pool.Contains(((string?)b.Attribute("input")??"").Trim(),StringComparer.OrdinalIgnoreCase)).ToArray())if(original==null)b.Remove();else b.SetAttributeValue("input",original);
+            if(!a.Elements("rebind").Any())a.Remove();
         }
         var used=new HashSet<string>(taken,StringComparer.OrdinalIgnoreCase);
         foreach(var b in own?.Descendants("rebind")??[])used.Add(((string?)b.Attribute("input")??"").Trim());

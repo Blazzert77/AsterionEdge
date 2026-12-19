@@ -1,6 +1,6 @@
-# 0.4.0-beta.7 — Maintenant sur tablette
+# 0.4.0-beta.8 — Minage, salvage et tablette
 
-Application Android et version iPad, connexion par QR code, charge des leurres, leurres masqués en NAV, verrouillage des portes. Voir [les notes](docs/release-0.4.0-beta.7.md).
+Pages Minage, Salvage et Pilotage refaites, raccourcis d’origine rétablis. Application Android et version iPad, connexion par QR code, charge des leurres, leurres masqués en NAV, verrouillage des portes. Voir [les notes](docs/release-0.4.0-beta.8.md).
 
 # 0.4.0-beta.2 — Corrigé après le premier vol
 

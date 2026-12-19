@@ -88,7 +88,14 @@ Test("Key profile: keeps every player binding, adds free keys only, never a take
  var added=rows.Where(b=>b.Action.StartsWith("act")).ToArray();Assert(added.Length==24&&added.All(b=>b.Status=="BOUND")&&added.Select(b=>b.Input).Distinct().Count()==24);Assert(!added.Any(b=>b.Input is "kb1_rctrl+np_1" or "kb1_rctrl+np_2"));
  Assert(xml.Split("name=\"spaceship_general\"").Length==2);Assert(Bindings.Parse(KeyProfile.Build(null,want,[])).Count==24);
  var catalog=File.ReadAllText(args[0]);Assert(KeyProfile.Wanted.All(id=>catalog.Contains("\"id\": \""+id+"\"")));
+ // Earlier betas took the place of two shortcuts of the game: they come back, a key chosen by the player stays.
+ string fixedUp=KeyProfile.Build("<ActionMaps><actionmap name='spaceship_mining'><action name='v_toggle_mining_laser_type'><rebind input='kb1_ralt+np_3'/></action></actionmap><actionmap name='spaceship_salvage'><action name='v_salvage_cycle_modifiers_focused'><rebind input='kb1_ralt+np_4'/></action><action name='v_salvage_toggle_beam_spacing_axis'><rebind input='kb1_f5'/></action></actionmap></ActionMaps>",[],[]);
+ Assert(fixedUp.Contains("kb1_lalt+mouse1")&&!fixedUp.Contains("np_")&&!fixedUp.Contains("cycle_modifiers")&&fixedUp.Contains("kb1_f5"));
  try{KeyProfile.Build("<!DOCTYPE a [<!ENTITY x SYSTEM 'file:///s'>]><ActionMaps/>",want,[]);throw new Exception("DTD accepted");}catch(XmlException){}});
+Test("Every button of the cockpit has a key",()=>{
+ string root=Path.GetDirectoryName(args[0])!,js=File.ReadAllText(Path.Combine(root,"..","widget","cockpit.js"));string grids=js[js.IndexOf("const GRIDS=")..js.IndexOf("const NAMES=")];
+ var ids=System.Text.RegularExpressions.Regex.Matches(grids,"'(\\w+)'").Select(m=>m.Groups[1].Value).Concat(["salvageleft","salvageright","salvagesizeUp","salvagesizeDown","panic","attacker","hostile","weaponsUp","weaponsDown","weaponsMax","enginesUp","enginesDown","enginesMax","shieldsUp","shieldsDown","shieldsMax","coolersUp","coolersDown","balance","weapons","engines","shields","eject","destruct","starmap","camera","autoland","vtol","transform"]).Distinct().ToArray();Assert(ids.Length>55,ids.Length.ToString());
+ string defaults=File.ReadAllText(Path.Combine(root,"4.10-default-keyboard.json"));foreach(string id in ids)Assert(defaults.Contains("\"id\": \""+id+"\"")||KeyProfile.Wanted.Contains(id),id);});
 Test("QR code: same modules as a reference encoder",()=>{
  foreach(var (text,size,hash) in new[]{("http://192.168.1.42:32148/#k=01234567.0123456789abcdef0123456789abcdef",37,"48EAA5A66FEF0468391C4222EF9A10B9C3A571BFFD9B144D6EDC2467C3174241"),(new string('a',200),57,"569E7DEF24D97785E23B1D909CD539012A1E04640E86AFF6259A9B3FD276BFE2")}){
   var m=QrCode.Encode(text);Assert(m.GetLength(0)==size);var b=new System.Text.StringBuilder();foreach(bool x in m)b.Append(x?'1':'0');Assert(Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.ASCII.GetBytes(b.ToString())))==hash,b.Length.ToString());}

@@ -62,6 +62,10 @@
   "cheer": "emote_cheer",
   "laugh": "emote_laugh",
   "point": "emote_point",
-  "come": "emote_come"
+  "come": "emote_come",
+  "cargo": "v_atc_loading_area_request",
+  "dock": "v_toggle_docking_request",
+  "hail": "v_target_hail",
+  "transform": "v_transform_cycle"
  }
 }

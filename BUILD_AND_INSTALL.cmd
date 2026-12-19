@@ -3,7 +3,16 @@ setlocal EnableExtensions EnableDelayedExpansion
 cd /d "%~dp0"
 title Asterion Edge - Build and Install
 
-set "ASTERION_VERSION=0.4.0-beta.7"
+if not exist "%~dp0scripts\build.ps1" (
+  echo.
+  echo  Extrais d'abord le fichier ZIP : clic droit, puis "Extraire tout".
+  echo  Relance ensuite BUILD_AND_INSTALL.cmd depuis le dossier extrait.
+  echo.
+  pause
+  exit /b 1
+)
+
+set "ASTERION_VERSION=0.4.0-beta.8"
 set "DOTNET_EXE=%ProgramFiles%\dotnet\dotnet.exe"
 
  echo.

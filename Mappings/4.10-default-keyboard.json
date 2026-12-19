@@ -470,6 +470,34 @@
    "action": "v_salvage_focus_fracture",
    "input": "kb1_lalt+w",
    "evidence": "Star Citizen defaultProfile.xml, 4.10/5.0 action names"
+  },
+  {
+   "id": "cargo",
+   "map": "spaceship_movement",
+   "action": "v_atc_loading_area_request",
+   "input": "kb1_ralt+n",
+   "evidence": "Star Citizen defaultProfile.xml, 5.0 action names"
+  },
+  {
+   "id": "dock",
+   "map": "spaceship_docking",
+   "action": "v_toggle_docking_request",
+   "input": "kb1_ralt+n",
+   "evidence": "Star Citizen defaultProfile.xml, 5.0 action names"
+  },
+  {
+   "id": "hail",
+   "map": "spaceship_target_hailing",
+   "action": "v_target_hail",
+   "input": "kb1_9",
+   "evidence": "Star Citizen defaultProfile.xml, 5.0 action names"
+  },
+  {
+   "id": "transform",
+   "map": "spaceship_movement",
+   "action": "v_transform_cycle",
+   "input": "kb1_lalt+k",
+   "evidence": "Star Citizen defaultProfile.xml, 5.0 action names"
   }
  ]
 }

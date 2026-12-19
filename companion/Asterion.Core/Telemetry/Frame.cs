@@ -40,14 +40,14 @@ public sealed class Vehicle
     public float? ShieldLevel,Health;public List<float> ShieldFaces=[];
     public MasterMode? Mode;public bool ModeReady;public Quantum? Quantum;
     // Flight
-    public bool HasFlight,Landed,LightAmplification;public Deploy? Gear,Vtol;
+    public bool HasFlight,Landed,LightAmplification;public Deploy? Gear,Vtol,Transformation;
     public Toggle? Coupled,Esp,Gravity,GSafe,SpeedLimiter,Proximity;
     public float Speed,Hydrogen,RadarAltitude,VerticalSpeed,Heading;public float? QuantumFuel,Altitude;public Gauge? GForce;
     public bool BoostEngaged,BoostCritical;public float? Boost;
 }
 public sealed class Weapons
 {
-    public List<Weapon> Items=[];public int? Decoys,Noises;public bool GimbalsLocked;
+    public List<Weapon> Items=[];public int? Decoys,Noises;public bool GimbalsLocked;public string Group="";
 }
 public sealed class Contract
 {
@@ -55,7 +55,7 @@ public sealed class Contract
 }
 public sealed class Actor
 {
-    public Gauge? Health,Oxygen,Hunger,Thirst,BodyTemperature;public float HeartRate,LocalGravity,Pressure;
+    public Gauge? Health,Oxygen,Hunger,Thirst,BodyTemperature;public float HeartRate,LocalGravity,Pressure;public int Intoxication;
     public Locomotion Locomotion;public CrewRole Role;public OperatorMode? Mode;public long Uec;public int CrimeStat;
     public bool HasLocation,Armistice;public string? Place,Jurisdiction;
     public bool HasEnvironment,Breathable;public float OutsideTemperature,Radiation;
@@ -63,6 +63,6 @@ public sealed class Actor
 }
 public sealed class Frame
 {
-    public ulong Sequence;public GamePhase Phase;public bool MenuOpen;public string? Shard;public float? Fps,ServerFps;public bool HasDebug;
+    public ulong Sequence;public GamePhase Phase;public bool MenuOpen;public string? Shard;public float? Fps,ServerFps,Ping,PacketLoss;public bool HasDebug;
     public Vehicle? Vehicle;public Weapons? Weapons;public Actor? Actor;public List<int> Events=[];
 }

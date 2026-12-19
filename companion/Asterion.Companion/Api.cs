@@ -163,7 +163,7 @@ public sealed class Api(Engine engine)
                         case "charge":
                         {
                             // The key stays down while the finger does. Answered when it is released.
-                            if(id is not ("decoy" or "noise"))throw new ArgumentException("Unknown charge");
+                            if(id is not ("decoy" or "noise" or "ping" or "brake"))throw new ArgumentException("Unknown charge");
                             if(charging is {IsCompleted:false})throw new InvalidOperationException("Please wait");
                             charge=new(TaskCreationOptions.RunContinuationsAsynchronously);var release=charge.Task;string reply=requestId;requestId="";
                             charging=Task.Run(async()=>{string? error=null;try{await engine.Execute(id,release);}catch(Exception e) when(e is ArgumentException or InvalidOperationException){error=e.Message;}if(reply!="")queue.Writer.TryWrite(error==null?new{type="ack",requestId=reply,ok=true}:new{type="ack",requestId=reply,ok=false,error});});
