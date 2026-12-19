@@ -61,11 +61,20 @@ jobs:
           $version = (Get-Content widget/manifest.json | ConvertFrom-Json).version
           $tag = "v$version"
           if ("${{ github.ref_name }}" -ne $tag) { throw "Tag ${{ github.ref_name }} does not match version $version" }
-          gh release view $tag *> $null
-          if ($LASTEXITCODE -eq 0) { Write-Host "Release $tag already exists; preserving published assets."; exit 0 }
           $notes = (Get-Content docs/publication.md -Raw -Encoding utf8) + (Get-Content "docs/release-$version.md" -Raw -Encoding utf8)
           [IO.File]::WriteAllText("$PWD/notes.md", $notes)
+          $files = @((Get-Item release/AsterionEdge-Setup-*.exe).FullName, (Get-Item release/AsterionEdge-tablette-Android-*.apk).FullName)
           $options = @()
           if ($version -match '-') { $options += '--prerelease' }
-          gh release create $tag (Get-Item release/AsterionEdge-Setup-*.exe).FullName (Get-Item release/AsterionEdge-tablette-Android-*.apk).FullName --title "Asterion Edge $version" --notes-file notes.md @options
+          $count = gh release view $tag --json assets --jq '.assets | length' 2>$null
+          if ($LASTEXITCODE -eq 0) {
+            # A release published by hand on the site comes without files: fill it. Files already published are never replaced.
+            if ([int]$count -gt 0) { Write-Host "Release $tag already has its files."; exit 0 }
+            gh release upload $tag @files
+            if ($LASTEXITCODE -ne 0) { throw 'Upload failed' }
+            gh release edit $tag --title "Asterion Edge $version" --notes-file notes.md
+          } else {
+            gh release create $tag @files --title "Asterion Edge $version" --notes-file notes.md @options
+          }
           if ($LASTEXITCODE -ne 0) { throw 'Release publication failed' }
+          exit 0
