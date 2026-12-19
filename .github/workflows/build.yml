@@ -27,6 +27,8 @@ jobs:
         run: |
           node --check widget/app.js
           if ($LASTEXITCODE -ne 0) { throw 'JavaScript validation failed' }
+          node --check widget/cockpit.js
+          if ($LASTEXITCODE -ne 0) { throw 'JavaScript validation failed' }
           Get-Content widget/manifest.json | ConvertFrom-Json | Out-Null
           Get-Content Mappings/4.10.json | ConvertFrom-Json | Out-Null
       - name: Install Inno Setup

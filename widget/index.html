@@ -1,9 +1,9 @@
 <!DOCTYPE html>
 <html lang="fr">
-<head><title>Asterion Edge · Cockpit</title><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="stylesheet" href="style.css"></head>
-<body><div id="cockpit">
+<head><title>Asterion Edge · Cockpit</title><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="cockpit.css"></head>
+<body><div id="stage" aria-label="Cockpit"></div><div id="cockpit" hidden>
 <header class="topbar">
-<div id="contextSwitch" class="context-switch" aria-label="Mode du cockpit"></div>
+
 <div class="ship-identity"><span id="shipIcon"></span><div><strong id="shipName">ASTERION EDGE</strong><span id="shipDetail">EN ATTENTE DE SESSION</span></div></div>
 <div class="mission"><span class="eyebrow">CONTRAT ACTIF</span><strong id="missionName">Aucun contrat observé</strong><div class="mission-marks"><i></i><i></i><i></i></div></div>
 <div class="session-cell"><span class="eyebrow">LOCALISATION</span><strong id="locationName">Non observée</strong><span id="logState">GAME.LOG · —</span></div>
@@ -14,4 +14,4 @@
 <div class="workspace"><main><div id="content"></div></main></div>
 <footer><div id="eventTicker" class="event-ticker"></div><span id="toast" role="status">Connexion locale automatique.</span><button id="retryButton" class="footer-action" aria-label="Reconnecter">↻</button></footer>
 <div hidden><span id="versionBadge"></span><span id="footerStatus"></span><time id="clock"></time><nav id="nav"></nav></div>
-</div><script src="app.js"></script></body></html>
+</div><script src="cockpit.js"></script><script src="app.js"></script></body></html>

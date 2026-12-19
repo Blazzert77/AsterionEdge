@@ -1,15 +1,12 @@
-# Asterion Edge v0.3.4
+# Asterion Edge v0.4.0-beta.1
 
-Cockpit tactile local pour **CORSAIR XENEON EDGE** et **Star Citizen**.
+Cockpit tactile local pour **CORSAIR XENEON EDGE** et **Star Citizen 5.0**, branché sur la télémétrie officielle du jeu.
 
-Cette version intègre à l’identique la nouvelle interface fournie par l’utilisateur sur le Companion v0.3.3. Les commandes, profils et voyants sont conservés.
+> Projet de fan indépendant et gratuit, ni approuvé ni soutenu par RSI ou Cloud Imperium Games. Voir [NOTICE](NOTICE.md).
 
-- ÉNERGIE / VOL / SYSTÈMES / CIBLAGE, mode à pied, minage et récupération.
-- Sept palettes, couleurs personnalisées, taille du texte et autres réglages.
-- Éjection et autodestruction protégées par maintien ; commandes SCM/NAV et allocation d’énergie vérifiées dans le jeu installé.
-- Éditeur de raccourcis intégré ; les commandes non liées restent à configurer.
-- Voyants persistants avec synchronisation manuelle et estimations clairement signalées ; commandes portes, verrous et ports séparées.
-- Communication locale uniquement ; aucun état réel d’équipement inventé.
+- État réel du vaisseau, alertes missile, attaque et pannes, survie à pied.
+- Commandes officielles du jeu, touches clavier en complément. Rien ne part sans un appui de ta part.
+- Éjection et autodestruction protégées par maintien.
+- Communication locale uniquement.
 
-Voir les [notes de version](docs/release-0.3.4.md), le [guide portable](docs/portable.md) et les [instructions de configuration](docs/setup.md).
-
+Voir les [notes de version](docs/release-0.4.0-beta.1.md), le [guide portable](docs/portable.md) et la [configuration](docs/setup.md).

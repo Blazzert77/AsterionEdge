@@ -1,4 +1,5 @@
 using Asterion.Core;
+using Asterion.Core.Telemetry;
 using System.Text.Json;
 using System.Xml;
 
@@ -59,5 +60,25 @@ Test("Indicators: every supported toggle is independent and momentary actions do
  var f=new CommandFeedback();foreach(var d in CommandFeedback.Definitions){f.Calibrate(d.Id,false);f.Sent(d.Id);Assert(f.Get(d.Id).Active==true,d.Id);}
  f.Sent("eject");Assert(f.Get("eject").Active==null);f.Sent("doorsClose");Assert(f.Get("doors").Active==false);
 });
+Test("Telemetry: passphrase is read from the game profile and validated",()=>{
+ Assert(Passphrase.In("<Attributes><Attr name='X' value='1'/><Attr name='GameTelemetryPassphrase' value='mot de passe-1'/></Attributes>")=="mot de passe-1");
+ Assert(Passphrase.In("<Attributes><Attr name='GameTelemetryPassphrase' value=''/></Attributes>")==null);Assert(Passphrase.In("<broken")==null);Assert(Passphrase.Valid("é")==null);Assert(Passphrase.Valid(new string('a',129))==null);
+ Assert(Passphrase.In("<!DOCTYPE a [<!ENTITY x SYSTEM 'file:///s'>]><Attributes/>")==null);});
+Test("Telemetry: truncated or foreign data is rejected, unknown fields are skipped",()=>{
+ foreach(var bad in new byte[][]{[0x1a,0x05,0x01],[0xff,0xff],[0x00],[0x0b]}){try{FrameDecoder.Decode(bad);throw new Exception("accepted");}catch(InvalidDataException){}}
+ Assert(FrameDecoder.Decode([0xf8,0x06,0x05,0x0a,0x02,0x08,0x07]).Sequence==7);Assert(FrameDecoder.Decode([]).Vehicle==null);});
+Test("Alerts: a shield must have been up before it can fall; switched off is not fallen",()=>{
+ long t=0;var c=new CockpitLogic(()=>t);var f=DemoFrames.Make("BOARD_SHIP");f.Vehicle!.ShieldFaces=[0,0,0,0];c.Update(f);Assert(c.Alerts.Count==0,"spawn with empty shields");
+ f.Vehicle.ShieldFaces=[1,1,1,1];c.Update(f);f.Vehicle.ShieldFaces=[0,1,1,1];c.Update(f);Assert(c.Alerts.Single().Title=="BOUCLIER AVANT TOMBÉ");
+ f.Vehicle.Power!.ShieldGenerators=false;f.Vehicle.ShieldFaces=[0,0,0,0];c.Update(f);Assert(c.Alerts.Count==0,"power off");});
+Test("Alerts: short lamp flicker is ignored, missile comes first",()=>{
+ long t=0;var c=new CockpitLogic(()=>t);var f=DemoFrames.Make("DAMAGE");c.Update(f);t=1000;c.Update(f);Assert(c.Alerts.Count==0);t=1600;c.Update(f);Assert(c.Alerts.Single().Title=="RADAR EN DÉFAUT");
+ f.Vehicle!.Lamps!["misl"]=Lamp.MajorOn;c.Update(f);Assert(c.Alerts[0].Kind=="missile"&&c.Alerts.Count==2);});
+Test("Pages: sitting down in gun mode does not open combat, moving into it does",()=>{
+ long t=0;var c=new CockpitLogic(()=>t);var f=DemoFrames.Make("COMBAT");c.Update(f);Assert(c.Page=="vol");f.Actor!.Mode=OperatorMode.Flight;c.Update(f);f.Actor.Mode=OperatorMode.Combat;c.Update(f);Assert(c.Page=="combat");
+ f.Actor.Mode=OperatorMode.Flight;t=7000;c.Update(f);Assert(c.Page=="combat");t=9000;c.Update(f);Assert(c.Page=="vol");});
+Test("Power estimate: unknown until a reference order, bounded afterwards",()=>{
+ var p=new PowerEstimate();p.Sent("weaponsUp");Assert(p.Values["weapons"]==null);p.Sent("balance");p.Sent("weaponsUp");Assert(p.Values["weapons"]==1);for(int i=0;i<9;i++)p.Sent("weaponsDown");Assert(p.Values["weapons"]==-3);p.Sent("ps");Assert(p.Values["shields"]==3&&p.Values["coolers"]==null);p.Reset();Assert(p.Values["shields"]==null);});
+Test("Input: numeric keypad",()=>Assert(KeyChord.TryParse("kb1_lalt+np_8",out var k)&&k.ScanCodes.SequenceEqual(new ushort[]{56,72})));
 Console.WriteLine($"{passed} passed, {failed.Count} failed");return failed.Count==0?0:1;
 

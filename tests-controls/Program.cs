@@ -59,7 +59,7 @@ Test("Old manual durations cannot turn holds into taps, or point taps into MAX",
 });
 Test("Schema migration preserves old unlocking override without reusing it for opening",()=>{
  File.WriteAllText(Config.FilePath,"{\"overrides\":{\"doors\":{\"input\":\"kb1_mouse4\",\"pressMs\":90}}}");var c=Config.Load();
- Check(c.CommandSchema==2&&!c.Overrides.ContainsKey("doors")&&c.Overrides["doorunlock"].Input=="kb1_mouse4");
+ Check(c.CommandSchema==3&&!c.Overrides.ContainsKey("doors")&&c.Overrides["doorunlock"].Input=="kb1_mouse4");
  c.Overrides["doors"]=new("kb1_rctrl+o");c.Save();c=Config.Load();Check(c.Overrides["doors"].Input=="kb1_rctrl+o");
 });
 Test("Stable null-config and SemVer protections remain intact",()=>{

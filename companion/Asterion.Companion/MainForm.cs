@@ -17,7 +17,7 @@ public sealed class MainForm : Form
     public MainForm(Engine e,bool simulate,bool background,bool portableMode)
     {
         engine=e;api=new(e);portable=portableMode;
-        Text="ASTERION / EDGE — Companion 0.3";Size=new(840,720);MinimumSize=new(800,650);
+        Text="ASTERION / EDGE — Companion 0.4";Size=new(840,720);MinimumSize=new(800,650);
         BackColor=Color.FromArgb(15,23,29);ForeColor=Color.FromArgb(223,233,239);Font=new("Segoe UI",10);
 
         var menu=new ContextMenuStrip();
@@ -51,6 +51,7 @@ public sealed class MainForm : Form
         AddButtons(body,("Thème Obsidienne",()=>e.SetTheme("minimal")),("Thème Graphite",()=>e.SetTheme("graphite")),("Thème Nuit bleue",()=>e.SetTheme("nebula")));
         body.Controls.Add(new Label(){Text="SIMULATEUR · aucune commande clavier n’est envoyée",AutoSize=true,ForeColor=Color.FromArgb(242,192,110)});
         AddButtons(body,("À pied",()=>e.Simulate("ON_FOOT")),("Embarquer",()=>e.Simulate("BOARD_SHIP")),("Combat",()=>e.Simulate("COMBAT")),("Débarquer",()=>e.Simulate("EXIT_SHIP")),("Fin simulation",()=>e.Simulate("STOP")));
+        AddButtons(body,("Missile",()=>e.Simulate("MISSILE")),("Attaque",()=>e.Simulate("ATTACK")),("Composant en défaut",()=>e.Simulate("DAMAGE")),("Voyage quantum",()=>e.Simulate("QUANTUM")));
         body.Controls.Add(message);
 
         timer.Tick+=(_,_)=>RefreshStatus();

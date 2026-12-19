@@ -87,7 +87,7 @@ public sealed class ContextMachine
     public Context? Manual { get; private set; }
     public Context Current => Manual ?? Detected;
     public string Source => Manual.HasValue ? "MANUAL" : Detected == Context.UNKNOWN ? "UNAVAILABLE" : detectedSource;
-    public void Apply(LogEvent e) { if (e.Context.HasValue) { Detected = e.Context.Value;detectedSource=e.Kind.StartsWith("ship_channel_")?"SHIP CHANNEL":"LOG RULE"; } }
+    public void Apply(LogEvent e) { if (e.Context.HasValue) { Detected = e.Context.Value;detectedSource=e.Kind=="telemetry"?"TELEMETRY":e.Kind.StartsWith("ship_channel_")?"SHIP CHANNEL":"LOG RULE"; } }
     public void Force(Context? context) => Manual = context;
     public void Reset() { Detected = Context.UNKNOWN; Manual = null;detectedSource="UNAVAILABLE"; }
 }

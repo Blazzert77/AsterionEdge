@@ -8,8 +8,16 @@ public record Catalog(string Version,string Note,List<ActionSpec> Actions);
 public record ManualBinding(string Input,int PressMs = 90);
 public record DefaultBindingSpec(string Id,string Map,string Action,string Input,string Evidence);
 public record DefaultBindingCatalog(string Version,string Note,List<DefaultBindingSpec> Actions);
+public record OfficialCatalog(string Version,string Note,Dictionary<string,string> Actions);
 public sealed class Config
 {
+    // Official local telemetry of Star Citizen 5.0+. The passphrase is read from the game's own profile; fill this only to override it.
+    public bool Telemetry { get; set; } = true;
+    public string TelemetryPassphrase { get; set; } = "";
+    public int TelemetryPort { get; set; } = 2942;
+    // ask: page changes when you engage, pop-up when attacked. auto: also changes when attacked. alerts: never changes by itself.
+    public string CombatMode { get; set; } = "ask";
+    public Dictionary<string,float> PeakSpeeds { get; set; } = [];
     public string StarCitizenPath { get; set; } = "";
     public string Branch { get; set; } = "LIVE";
     public string BindingProfile { get; set; } = "";
@@ -28,7 +36,7 @@ public sealed class Config
     public int QuickColumns { get; set; } = 10;
     public string Density { get; set; } = "comfortable";
     public bool Animations { get; set; } = true;
-    public bool ManufacturerColors { get; set; } = true;
+    public bool ManufacturerColors { get; set; } = false;
     public string Theme { get; set; } = "nebula";
     public string Language { get; set; } = "fr";
     public bool CheckForUpdates { get; set; } = true;
@@ -58,7 +66,9 @@ public sealed class Config
             c=new Config();
         }
         c.StarCitizenPath??=""; c.BindingProfile??=""; c.UpdateRepository??=""; c.UpdateFeedUrl??="";
-        c.Overrides??=[]; c.LogRules??=[];
+        c.Overrides??=[]; c.LogRules??=[]; c.PeakSpeeds??=[]; c.TelemetryPassphrase??="";
+        if(c.TelemetryPort is <1024 or >65535)c.TelemetryPort=2942;
+        if(!new[]{"ask","auto","alerts"}.Contains(c.CombatMode))c.CombatMode="ask";
         c.LogRules.RemoveAll(r=>r==null||r.Pattern==null||r.LocalActor==null);
         foreach(var key in c.Overrides.Where(o=>o.Value?.Input==null).Select(o=>o.Key).ToList()) c.Overrides.Remove(key);
         // Before schema 2, "doors" meant unlocking, not opening. Preserve that shortcut under its actual function.
@@ -67,6 +77,8 @@ public sealed class Config
             if(c.Overrides.Remove("doors",out var oldDoorBinding))c.Overrides.TryAdd("doorunlock",oldDoorBinding);
             c.CommandSchema=2;
         }
+        // Schema 3: alerts are amber and red. Maker colours (amber for Drake) hid them, so they start off; the setting remains.
+        if(c.CommandSchema<3){c.ManufacturerColors=false;c.CommandSchema=3;}
         if(!new[]{"LIVE","PTU","EPTU"}.Contains(c.Branch,StringComparer.OrdinalIgnoreCase)) c.Branch="LIVE"; else c.Branch=c.Branch.ToUpperInvariant();
         c.Port=Math.Clamp(c.Port,1024,65535); c.HoldDuration=Math.Clamp(c.HoldDuration,1500,3000);
         if((c.Token?.Length??0)<32) c.Token=Convert.ToHexString(RandomNumberGenerator.GetBytes(24));

@@ -42,7 +42,8 @@ public record KeyChord(ushort[] ScanCodes, int MouseButton = 0)
         ["semicolon"]=39,["apostrophe"]=40,["tilde"]=41,["lshift"]=42,["backslash"]=43,["z"]=44,["x"]=45,["c"]=46,["v"]=47,["b"]=48,["n"]=49,["m"]=50,
         ["comma"]=51,["period"]=52,["slash"]=53,["rshift"]=54,["lalt"]=56,["space"]=57,["capslock"]=58,
         ["f1"]=59,["f2"]=60,["f3"]=61,["f4"]=62,["f5"]=63,["f6"]=64,["f7"]=65,["f8"]=66,["f9"]=67,["f10"]=68,["f11"]=87,["f12"]=88,
-        ["rctrl"]=0x11d,["ralt"]=0x138,["up"]=0x148,["down"]=0x150,["left"]=0x14b,["right"]=0x14d,["home"]=0x147,["end"]=0x14f,["pgup"]=0x149,["pgdn"]=0x151,["insert"]=0x152,["delete"]=0x153
+        ["rctrl"]=0x11d,["ralt"]=0x138,["up"]=0x148,["down"]=0x150,["left"]=0x14b,["right"]=0x14d,["home"]=0x147,["end"]=0x14f,["pgup"]=0x149,["pgdn"]=0x151,["insert"]=0x152,["delete"]=0x153,
+        ["np_7"]=71,["np_8"]=72,["np_9"]=73,["np_subtract"]=74,["np_4"]=75,["np_5"]=76,["np_6"]=77,["np_add"]=78,["np_1"]=79,["np_2"]=80,["np_3"]=81,["np_0"]=82,["np_period"]=83,["np_multiply"]=55,["np_divide"]=0x135,["np_enter"]=0x11c
     };
     public static bool TryParse(string input, out KeyChord chord)
     {

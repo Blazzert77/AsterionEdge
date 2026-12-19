@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Text.Json;
 using Asterion.Core;
+using Asterion.Core.Telemetry;
 using Binding = Asterion.Core.Binding;
 namespace Asterion.Companion;
 
@@ -11,10 +12,17 @@ public sealed class Engine : IDisposable
     public readonly object Gate=new();
     public readonly List<ActionSpec> Actions;
     readonly Dictionary<string,DefaultBindingSpec> defaultBindings;
-    public const string CurrentVersion = "0.3.3";
+    public const string CurrentVersion = "0.4.0-beta.1";
     readonly ContextMachine machine=new();
     readonly CommandFeedback feedback=new();
     readonly LogTail tail=new();
+    readonly Dictionary<string,string> official;
+    readonly CockpitLogic cockpit=new();
+    readonly PowerEstimate pips=new();
+    public readonly TelemetryClient Telemetry;
+    Frame? shown; Frame? demo; string shipKey=""; long lastPush;
+    /// <summary>Raised at most ten times a second with fresh cockpit data.</summary>
+    public event Action? CockpitChanged;
     readonly SemaphoreSlim actionLock=new(1,1);
     List<Binding> bindings=[];
     readonly Queue<object> feed=[];
@@ -65,8 +73,74 @@ public sealed class Engine : IDisposable
         defaultBindings=File.Exists(defaultsPath)
             ? JsonSerializer.Deserialize<DefaultBindingCatalog>(File.ReadAllText(defaultsPath),Config.Json)?.Actions.ToDictionary(x=>x.Id,StringComparer.OrdinalIgnoreCase) ?? new(StringComparer.OrdinalIgnoreCase)
             : new(StringComparer.OrdinalIgnoreCase);
+        official=JsonSerializer.Deserialize<OfficialCatalog>(File.ReadAllText(Path.Combine(AppContext.BaseDirectory,"Mappings","5.0-official.json")),Config.Json)!.Actions;
+        Telemetry=new(()=>Passphrase.Valid(Config.TelemetryPassphrase)??Passphrase.Find(BranchPath),()=>Running&&!Simulation&&Config.Telemetry,Config.TelemetryPort);
+        Telemetry.Received+=OnFrame;
+        Telemetry.StateChanged+=OnLink;
         Rescan();
     }
+    void OnLink()
+    {
+        lock(Gate)
+        {
+            var state=Telemetry.State;
+            if(state!=GameLink.Live&&!Simulation){shown=null;cockpit.Reset();pips.Reset();shipKey="";}
+            if(state==GameLink.Live)Add("Télémétrie officielle connectée","STAR CITIZEN");
+            Log.Write("Telemetry link: "+state);
+        }
+        Changed?.Invoke();CockpitChanged?.Invoke();
+    }
+    public void OnFrame(Frame f)
+    {
+        bool push,context=false;
+        lock(Gate)
+        {
+            if(Simulation&&!ReferenceEquals(f,demo))return;
+            shown=f;var v=f.Vehicle;string key=v?.ClassName??"";
+            if(key!=shipKey){shipKey=key;pips.Reset();}
+            if(v!=null&&key!=""&&v.HasFlight&&v.Quantum?.State!=QuantumState.Traveling&&!Simulation&&v.Speed>Config.PeakSpeeds.GetValueOrDefault(key)&&v.Speed<3000)Config.PeakSpeeds[key]=v.Speed;
+            string alertsBefore=string.Join(",",cockpit.Alerts.Select(a=>a.Id+a.Title));string pageBefore=cockpit.Page;
+            cockpit.Update(f);
+            var next=v==null?Asterion.Core.Context.ON_FOOT:cockpit.Page=="minage"?Asterion.Core.Context.MINING:cockpit.Page=="salvage"?Asterion.Core.Context.SALVAGE:v.Type is 2 or 3?Asterion.Core.Context.GROUND_VEHICLE:Asterion.Core.Context.FLIGHT;
+            if(!Simulation)
+            {
+                string? ship=v==null?null:v.Name!=""?v.Name:v.ClassName;
+                context=machine.Detected!=next||Ship!=ship||machine.Source=="SHIP CHANNEL";
+                if(context){if(Ship!=ship)feedback.Reset();machine.Apply(new("telemetry","",next));Ship=ship;}
+                if(f.Actor?.Place is {} place)Location=place;
+                if(f.Shard is {} shard)Shard=shard;
+                if(f.Actor!=null)ActiveMission=f.Actor.Contract?.Title is {Length:>0} title?title:null;
+            }
+            bool urgent=pageBefore!=cockpit.Page||alertsBefore!=string.Join(",",cockpit.Alerts.Select(a=>a.Id+a.Title));
+            long now=Environment.TickCount64;push=urgent||now-lastPush>=100;if(push)lastPush=now;
+        }
+        if(context)Changed?.Invoke();
+        if(push)CockpitChanged?.Invoke();
+    }
+    string SuggestedPage()
+    {
+        string page=cockpit.Page;
+        if(Config.CombatMode=="alerts"&&page=="combat")return "vol";
+        if(Config.CombatMode=="auto"&&page=="vol"&&cockpit.Alerts.Any(a=>a.Kind is "missile" or "attack"))return "combat";
+        return page;
+    }
+    public object Cockpit()
+    {
+        lock(Gate)
+        {
+            var f=Simulation?demo:Telemetry.State==GameLink.Live?shown:null;
+            return CockpitView.Build(f,Simulation?"Simulation":Telemetry.State.ToString(),f==null?"":SuggestedPage(),f==null?[]:cockpit.Alerts,pips.Values,Simulation?265:Config.PeakSpeeds.GetValueOrDefault(shipKey),Telemetry.State==GameLink.Live&&Telemetry.Actions.Count>0);
+        }
+    }
+    public void DismissAlert(string id){lock(Gate)cockpit.Dismiss(id);CockpitChanged?.Invoke();}
+    public void SetCombatMode(string value)
+    {
+        if(!new[]{"ask","auto","alerts"}.Contains(value))throw new ArgumentException("Invalid combat mode");
+        SaveAppearance(()=>Config.CombatMode=value);
+    }
+    public void SetAutoPage(bool on)=>SaveAppearance(()=>Config.AutoContext=on);
+    /// <summary>Name of the game's own action when the running game accepts it through the official service.</summary>
+    GameAction? Official(string id)=>!Simulation&&Telemetry.State==GameLink.Live&&official.TryGetValue(id,out var name)&&Telemetry.Actions.TryGetValue(name,out var action)?action:null;
     public static List<string> DetectFolders()
     {
         HashSet<string> paths=new(StringComparer.OrdinalIgnoreCase);
@@ -120,14 +194,14 @@ public sealed class Engine : IDisposable
         lock(Gate) return new {
             protocol=2, running=Running,simulation=Simulation,branch=Config.Branch,build=Build,logFound=File.Exists(LogPath),
             context=machine.Current.ToString(),contextSource=Simulation?"SIMULATION":machine.Source,ship=Ship,location=Location,shard=Shard,
-            autoContext=Config.AutoContext,accent=Accent(),theme=Config.Theme,manufacturerColors=Config.ManufacturerColors,language=Config.Language,holdDuration=Config.HoldDuration,clients=Clients,
+            autoContext=Config.AutoContext,combatMode=Config.CombatMode,telemetry=Telemetry.State.ToString(),accent=Accent(),theme=Config.Theme,manufacturerColors=Config.ManufacturerColors,language=Config.Language,holdDuration=Config.HoldDuration,clients=Clients,
             appearance=new { theme=Config.Theme,accent=Accent(),accent2=Config.Accent2,background=Config.Background,panel=Config.Panel,panelOpacity=Config.PanelOpacity,fontScale=Config.FontScale,radius=Config.Radius,glow=Config.Glow,quickColumns=Config.QuickColumns,density=Config.Density,animations=Config.Animations,manufacturerColors=Config.ManufacturerColors },
             economy=new { balance=AuecBalance,sessionEarnings=SessionEarnings,sessionCashflow=SessionCashflow,mission=ActiveMission,source=(SessionEarnings.HasValue||SessionCashflow.HasValue)?"GAME.LOG":"UNAVAILABLE",note="Flux observé uniquement — pas un solde ni une comptabilité complète" },
             update=new { checkedRemote=Update.Checked,available=Update.Available,current=Update.CurrentVersion,latest=Update.LatestVersion,url=Update.Url,error=Update.Error },
             contextHint="Le canal du vaisseau indique une présence à bord présumée, pas la prise du siège pilote. Les états des équipements ne sont pas fournis par Game.log.",
             indicators=CommandFeedback.Definitions.Select(d=>new {d.Id,d.On,d.Off,state=feedback.Get(d.Id)}).ToArray(),
             bindingCount=bindings.Count, defaultBindingCount=defaultBindings.Count, bindingError=BindingError,feed=feed.ToArray(),
-            actions=Actions.Select(a=>{ var b=Resolve(a);return new {a.Id,a.Label,a.Page,a.Dangerous,a.Evidence,a.MinimumPressMs,a.MaximumPressMs,bound=b.Input!="",input=b.Input,source=b.Source,pressMs=b.Press,stateKnown=false,indicator=CommandFeedback.Definitions.Any(d=>d.Id==a.Id)?feedback.Get(a.Id):null};}).ToArray()
+            actions=Actions.Select(a=>{ var b=Resolve(a);bool direct=Official(a.Id)!=null;return new {a.Id,a.Label,a.Page,a.Dangerous,a.Evidence,a.MinimumPressMs,a.MaximumPressMs,official=direct,bound=direct||b.Input!="",input=b.Input,source=direct?"STAR CITIZEN":b.Source,pressMs=b.Press,stateKnown=false,indicator=CommandFeedback.Definitions.Any(d=>d.Id==a.Id)?feedback.Get(a.Id):null};}).ToArray()
         };
     }
     string Accent()
@@ -160,19 +234,21 @@ public sealed class Engine : IDisposable
     {
         lock(Gate)
         {
-            feedback.Reset();
+            feedback.Reset();pips.Reset();cockpit.Reset();demo=null;
             if(scenario=="STOP") { Simulation=false; machine.Reset();Ship=null;Location=null;Shard=null; Add("Simulation ended","SYSTEM"); }
             else
             {
-                if(!new[]{"ON_FOOT","BOARD_SHIP","COMBAT","EXIT_SHIP"}.Contains(scenario))throw new ArgumentException("Unknown scenario");
+                if(!DemoFrames.Scenarios.Contains(scenario))throw new ArgumentException("Unknown scenario");
                 Simulation=true;
-                bool aboard=scenario is "BOARD_SHIP" or "COMBAT";
+                bool aboard=scenario is not ("ON_FOOT" or "EXIT_SHIP");
+                if(aboard)cockpit.Update(DemoFrames.Make("BOARD_SHIP"));
+                demo=DemoFrames.Make(scenario);cockpit.Update(demo);
                 machine.Force(aboard?Asterion.Core.Context.FLIGHT:Asterion.Core.Context.ON_FOOT);
-                Ship=aboard?"RSI Constellation Andromeda":null; Location="Area18 · simulated"; Shard="SIM-LOCAL";
+                Ship=aboard?"Drake Cutlass Black":null; Location="Area18 · simulated"; Shard="SIM-LOCAL";
                 Add(scenario.Replace('_',' '),"SIMULATION");
             }
         }
-        Changed?.Invoke();
+        Changed?.Invoke();CockpitChanged?.Invoke();
     }
     public async Task Execute(string id)
     {
@@ -181,14 +257,36 @@ public sealed class Engine : IDisposable
         {
             ActionSpec spec; (string Input,int Press,string Source) b; bool sim;
             lock(Gate) { spec=Actions.SingleOrDefault(a=>a.Id==id)??throw new ArgumentException("Unknown action"); b=Resolve(spec);sim=Simulation; }
-            if(sim) { lock(Gate){feedback.Sent(id);Add("Test command: "+spec.Label,"SIMULATION · NO INPUT");}Changed?.Invoke();return; }
+            if(sim) { lock(Gate){if(demo!=null)DemoFrames.Press(demo,id);pips.Sent(id);feedback.Sent(id);Add("Test command: "+spec.Label,"SIMULATION · NO INPUT");}Changed?.Invoke();CockpitChanged?.Invoke();return; }
+            if(Official(id) is {} action&&await ExecuteOfficial(spec,action))return;
             if(!KeyChord.TryParse(b.Input,out var chord))throw new InvalidOperationException("Binding absent or unsupported");
             if(!Running)throw new InvalidOperationException("Star Citizen is stopped");
             await WindowsInput.Send(chord,b.Press,Config.RestoreFocusFromIcue);
-            lock(Gate){feedback.Sent(id);Add("Command sent: "+spec.Label,"INPUT · STATE UNKNOWN");}
-            Log.Write("Command sent: "+spec.Id);Changed?.Invoke();
+            lock(Gate){pips.Sent(id);feedback.Sent(id);Add("Command sent: "+spec.Label,"INPUT · STATE UNKNOWN");}
+            Log.Write("Command sent: "+spec.Id);Changed?.Invoke();CockpitChanged?.Invoke();
         }
         finally { actionLock.Release(); }
+    }
+    /// <returns>false when the game does not take this action any more: the keyboard binding is then tried.</returns>
+    async Task<bool> ExecuteOfficial(ActionSpec spec,GameAction action)
+    {
+        int status;
+        try{status=await Telemetry.Trigger(action.Name,action.Holdable&&spec.MinimumPressMs>=400?spec.PressMs:null);}
+        catch(GrpcException e){Log.Write($"Official action {spec.Id} refused: gRPC {e.Status}");return false;}
+        catch(Exception e) when(e is HttpRequestException or IOException or InvalidDataException or OperationCanceledException)
+        {
+            // The order may have reached the game: sending the key as well could toggle the system twice.
+            Log.Write($"Official action {spec.Id}: "+e.GetType().Name);throw new InvalidOperationException("Star Citizen n’a pas confirmé la commande");
+        }
+        switch(status)
+        {
+            case 1:lock(Gate)Add("Commande acceptée : "+spec.Label,"STAR CITIZEN");Log.Write("Official action accepted: "+spec.Id);Changed?.Invoke();return true;
+            case 2 or 6:return false;
+            case 3:throw new InvalidOperationException("Impossible d’ici : tu n’es pas au bon poste");
+            case 4:throw new InvalidOperationException("Trop rapide, réessaie");
+            case 7:throw new InvalidOperationException("Le jeu bloque cette commande (menu ou cinématique)");
+            default:throw new InvalidOperationException("Star Citizen a refusé la commande");
+        }
     }
     public void SetIndicator(string json)
     {
@@ -203,6 +301,7 @@ public sealed class Engine : IDisposable
         if(!e.Context.HasValue)return;
         lock(Gate)
         {
+            if(Telemetry.State==GameLink.Live)return; // The game itself says where we are.
             // Remaining aboard after leaving the pilot seat still calls for the ship dashboard.
             if(e.Kind=="seat_exit"&&Ship!=null)return;
             if(e.Kind=="ship_channel_leave"&&Ship!=null&&!string.Equals(Ship,e.Ship,StringComparison.OrdinalIgnoreCase))return;
@@ -305,6 +404,7 @@ public sealed class Engine : IDisposable
     }
     public async Task Monitor(CancellationToken cancel)
     {
+        _=Task.Run(()=>Telemetry.Run(cancel),CancellationToken.None);
         int tick=0; DateTime bindingTime=default; DateTime nextUpdateCheck=DateTime.MinValue;
         while(!cancel.IsCancellationRequested)
         {
@@ -335,20 +435,23 @@ public sealed class Engine : IDisposable
                         if(Simulation||!Running)continue;
                         var e=GameLog.Parse(line,Config.LogRules); if(e==null)continue;
                         ApplyContextEvent(e);
-                        if(!string.IsNullOrWhiteSpace(e.Location))Location=e.Location;
+                        bool live=Telemetry.State==GameLink.Live;
+                        if(!live&&!string.IsNullOrWhiteSpace(e.Location))Location=e.Location;
                         if(!string.IsNullOrWhiteSpace(e.Shard))Shard=e.Shard;
-                        if(!string.IsNullOrWhiteSpace(e.Mission))ActiveMission=e.Mission;
+                        if(!live&&!string.IsNullOrWhiteSpace(e.Mission))ActiveMission=e.Mission;
                         if(e.Amount.HasValue)
                         {
                             SessionCashflow=(SessionCashflow??0)+e.Amount.Value;
                             if(e.Kind=="award")SessionEarnings=(SessionEarnings??0)+e.Amount.Value;
                         }
-                        if(e.Kind is "mission_complete" or "mission_abandon")ActiveMission=null;
+                        if(!live&&e.Kind is ("mission_complete" or "mission_abandon"))ActiveMission=null;
                         Add(e.Message,"GAME.LOG");
                     }
                     var timestamp=File.Exists(Profile)?File.GetLastWriteTimeUtc(Profile):default;
                     if(timestamp!=bindingTime){bindingTime=timestamp;Rescan();}
                 }
+                if(Simulation&&demo is {} frame)OnFrame(frame);
+                if(tick%60==0)lock(Gate)Config.Save();
                 Changed?.Invoke();
                 if(Config.CheckForUpdates && DateTime.UtcNow>=nextUpdateCheck)
                 {
@@ -369,5 +472,5 @@ public sealed class Engine : IDisposable
         }
     }
     public List<Binding> AllBindings(){lock(Gate)return bindings.ToList();}
-    public void Dispose(){tail.Dispose();actionLock.Dispose();}
+    public void Dispose(){Telemetry.Dispose();tail.Dispose();actionLock.Dispose();}
 }

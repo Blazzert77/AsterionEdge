@@ -1,3 +1,7 @@
+# 0.4.0-beta.1 — Vraies données du jeu
+
+Télémétrie officielle de Star Citizen 5.0, commandes officielles, nouveau cockpit, alertes. Lanceur BUILD_AND_INSTALL réparé (il cherchait l’installateur 0.3.3). Voir [les notes](docs/release-0.4.0-beta.1.md).
+
 # 0.3.4 — Nouvelle interface cockpit
 
 Interface fournie intégrée sans retouche. Companion et commandes de v0.3.3 conservés. Voir [les notes](docs/release-0.3.4.md).

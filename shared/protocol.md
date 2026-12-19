@@ -53,3 +53,10 @@ La suppression du pairing manuel est un choix UX. Un processus local malveillant
 - `resetIndicators` : remettre tous les états à inconnu.
 
 Les états appartiennent au Companion, pas à une connexion. Ils survivent aux reconnexions et changements de page, mais sont invalidés lors des changements de contexte/session. `contextSource:"SHIP CHANNEL"` désigne une présence à bord présumée à partir du canal du vaisseau, sans confirmation du siège pilote.
+
+
+## Cockpit (v0.4.0)
+
+- Serveur : `{"type":"cockpit","cockpit":{link,page,alerts,ship,states,powered,pips,body,…}}`, dix fois par seconde au plus. `link` : Live, Waiting, NoPassphrase, Rejected, Stale, Off, Simulation. Hors Live/Simulation, aucune valeur n’est envoyée. `GET /cockpit` donne la même chose.
+- Client : `dismissAlert` (id d’alerte), `combatMode` (ask, auto, alerts), `autoPage` (0/1), `simulate` (scénario, seulement en simulation).
+- Une action passe par le service officiel si le jeu l’accepte (`official:true`), sinon par la touche. Une alerte ne déclenche jamais d’action.

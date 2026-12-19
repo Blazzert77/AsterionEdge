@@ -30,6 +30,7 @@ public sealed class Api(Engine engine)
         app.UseWebSockets(new(){KeepAliveInterval=TimeSpan.FromSeconds(15)});
         app.MapGet("/health",()=>Results.Json(new{protocol=2,status="ok",name="Asterion Edge",autoLink=!engine.Config.RequirePairing}));
         app.MapGet("/state",(HttpContext c)=>Authorized(c)?Results.Json(engine.Snapshot(),Config.Json):Results.Unauthorized());
+        app.MapGet("/cockpit",(HttpContext c)=>Authorized(c)?Results.Json(engine.Cockpit(),Config.Json):Results.Unauthorized());
         app.MapPost("/action",async(HttpContext c)=>{
             if(!Authorized(c))return Results.Unauthorized();
             try {
@@ -40,7 +41,7 @@ public sealed class Api(Engine engine)
             }catch(Exception e) when(e is JsonException or KeyNotFoundException or ArgumentException or InvalidOperationException){return Results.Json(new{error=e.Message},statusCode:400);}
         });
         app.Map("/events",Socket);
-        foreach(var file in new[]{"index.html","style.css","app.js","icon.svg"})
+        foreach(var file in new[]{"index.html","style.css","cockpit.css","cockpit.js","app.js","icon.svg"})
         {
             string captured=file;
             app.MapGet(file=="index.html"?"/":"/"+file,()=>Results.File(Path.Combine(AppContext.BaseDirectory,"widget",captured),captured.EndsWith(".css")?"text/css":captured.EndsWith(".js")?"text/javascript":captured.EndsWith(".svg")?"image/svg+xml":"text/html"));
@@ -55,8 +56,8 @@ public sealed class Api(Engine engine)
         using var ws=await ctx.WebSockets.AcceptWebSocketAsync();
         using var life=CancellationTokenSource.CreateLinkedTokenSource(ctx.RequestAborted);
         string client=Guid.NewGuid().ToString("N");var hold=new HoldGate();
-        bool registered=false;Action? handler=null;Task? send=null;
-        var queue=Channel.CreateBounded<object>(new BoundedChannelOptions(16){FullMode=BoundedChannelFullMode.DropOldest,SingleReader=true});
+        bool registered=false;Action? handler=null,cockpit=null;Task? send=null;int cockpitQueued=0;object cockpitTick=new();
+        var queue=Channel.CreateBounded<object>(new BoundedChannelOptions(64){FullMode=BoundedChannelFullMode.DropOldest,SingleReader=true},dropped=>{if(ReferenceEquals(dropped,cockpitTick))Volatile.Write(ref cockpitQueued,0);});
         try
         {
             if(engine.Config.RequirePairing)
@@ -69,8 +70,10 @@ public sealed class Api(Engine engine)
             }
 
             Interlocked.Increment(ref engine.Clients);registered=true;
-            send=Task.Run(async()=>{await foreach(var item in queue.Reader.ReadAllAsync(life.Token))await ws.SendAsync(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(item,Config.Json)),WebSocketMessageType.Text,true,life.Token);},life.Token);
+            send=Task.Run(async()=>{await foreach(var queued in queue.Reader.ReadAllAsync(life.Token)){object item=queued;if(ReferenceEquals(queued,cockpitTick)){Volatile.Write(ref cockpitQueued,0);item=new{type="cockpit",cockpit=engine.Cockpit()};}await ws.SendAsync(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(item,Config.Json)),WebSocketMessageType.Text,true,life.Token);}},life.Token);
             handler=()=>queue.Writer.TryWrite(new{type="state",state=engine.Snapshot()}); engine.Changed+=handler;handler();
+            // One pending cockpit update at most, serialized when sent: a slow widget gets the latest values, never a backlog.
+            cockpit=()=>{if(Interlocked.Exchange(ref cockpitQueued,1)==0)queue.Writer.TryWrite(cockpitTick);};engine.CockpitChanged+=cockpit;cockpit();
             long last=0;
             while(ws.State==WebSocketState.Open&&!life.IsCancellationRequested)
             {
@@ -90,7 +93,9 @@ public sealed class Api(Engine engine)
                         case "holdPulse": hold.Pulse(client);break;
                         case "holdCancel": hold.Cancel(client);break;
                         case "action":
-                            if(Environment.TickCount64-last<200)throw new InvalidOperationException("Please wait");
+                            long elapsed=Environment.TickCount64-last;
+                            if(elapsed<200&&engine.Actions.Any(a=>a.Id==id&&a.Dangerous))throw new InvalidOperationException("Please wait");
+                            if(elapsed<60)await Task.Delay((int)(60-elapsed),life.Token); // Quick taps are spaced out, never dropped.
                             last=Environment.TickCount64;
                             if(engine.Actions.Any(a=>a.Id==id&&a.Dangerous)&&!hold.Commit(client,id,engine.Config.HoldDuration))throw new InvalidOperationException("Hold interrupted or too short");
                             await engine.Execute(id);break;
@@ -111,6 +116,10 @@ public sealed class Api(Engine engine)
                         case "animations": engine.SetAnimations(id=="1"||id.Equals("true",StringComparison.OrdinalIgnoreCase));break;
                         case "theme": engine.SetTheme(id);break;
                         case "manufacturerColors": engine.SetManufacturerColors(id=="1"||id.Equals("true",StringComparison.OrdinalIgnoreCase));break;
+                        case "dismissAlert": engine.DismissAlert(id);break;
+                        case "combatMode": engine.SetCombatMode(id);break;
+                        case "autoPage": engine.SetAutoPage(id=="1");break;
+                        case "simulate": if(!engine.Simulation)throw new InvalidOperationException("Simulation inactive");engine.Simulate(id);break;
                         case "openUpdate": engine.OpenUpdate();break;
                         case "test": engine.TestSignal();break;
                         case "ping":queue.Writer.TryWrite(new{type="pong"});break;
@@ -125,7 +134,7 @@ public sealed class Api(Engine engine)
         catch(Exception e) when(e is WebSocketException or OperationCanceledException or JsonException or KeyNotFoundException or InvalidOperationException) {engine.Log.Write("Widget connection closed: "+e.GetType().Name);}
         finally
         {
-            hold.Cancel(client);if(handler!=null)engine.Changed-=handler;
+            hold.Cancel(client);if(handler!=null)engine.Changed-=handler;if(cockpit!=null)engine.CockpitChanged-=cockpit;
             if(registered)Interlocked.Decrement(ref engine.Clients);
             life.Cancel();queue.Writer.TryComplete();if(send!=null)try{await send;}catch{ }
         }
