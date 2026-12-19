@@ -1,6 +1,6 @@
-# Asterion Edge v0.4.0-beta.4 — Prêt à partager
+# Asterion Edge v0.4.0-beta.5 — Prêt à partager
 
-Corrigé après le deuxième essai dans le jeu. La beta.3 n’a pas été diffusée. Cette version n’a pas encore été testée dans Star Citizen.
+Corrigé après le deuxième essai dans le jeu. Remplace la beta.4, où le message de température restait affiché en remontant à bord. Cette version n’a pas encore été testée dans Star Citizen.
 
 ## Des touches pour tout, sans perdre les tiennes
 Sur la version du jeu testée, l’API officielle a refusé toutes les commandes. Celles qui marchaient passaient par leur touche clavier ; portes, verrous et émotes n’en ont aucune par défaut.

@@ -1,6 +1,6 @@
-# 0.4.0-beta.4 — Prêt à partager
+# 0.4.0-beta.5 — Prêt à partager
 
-Profil de touches préparé automatiquement à partir de celles du joueur, relais clavier direct quand l’API refuse tout, alertes d’air, de température et de radiations, puissance en allumé/éteint réel, FPS séparés, Réparer tout. Voir [les notes](docs/release-0.4.0-beta.4.md).
+Profil de touches préparé automatiquement à partir de celles du joueur, relais clavier direct quand l’API refuse tout, alertes d’air, de température et de radiations, puissance en allumé/éteint réel, FPS séparés, Réparer tout. Voir [les notes](docs/release-0.4.0-beta.5.md).
 
 # 0.4.0-beta.2 — Corrigé après le premier vol
 

@@ -3,7 +3,7 @@ setlocal EnableExtensions EnableDelayedExpansion
 cd /d "%~dp0"
 title Asterion Edge - Build and Install
 
-set "ASTERION_VERSION=0.4.0-beta.4"
+set "ASTERION_VERSION=0.4.0-beta.5"
 set "DOTNET_EXE=%ProgramFiles%\dotnet\dotnet.exe"
 
  echo.

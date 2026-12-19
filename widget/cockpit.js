@@ -196,7 +196,7 @@ const w=el('div','c-warn');on(()=>{const e=air();cls(w,'c-warn'+(e.level?' '+e.l
       flash:ok===false?['ATTENTION : AIR NON RESPIRABLE',...more].join(' · '):[ok?'AIR RESPIRABLE, MAIS ATTENTION':'ATTENTION',hot?'TEMPÉRATURE ÉLEVÉE ('+Math.round(t)+' °C)':cold?'FROID INTENSE ('+Math.round(t)+' °C)':'',rad?'RADIATIONS DÉTECTÉES':''].filter(Boolean).join(' : ').replace(' : RAD',' + RAD')};
   }
   function watchAir(){
-    if(!d.body||d.ship){envShown='';envKey='';return;}
+    if(!d.body||d.ship){envShown='';envKey='';if(note?.env)note=null;return;}
     const e=air(),now=Date.now();if(e.key!==envKey){envKey=e.key;envSince=now;}
     if(now-envSince<1500||envShown===e.key)return;envShown=e.key;if(e.level)notify(e.flash,e.level,8000);else if(note?.env)note=null;if(note&&e.level)note.env=true;
   }
