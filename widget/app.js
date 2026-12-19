@@ -1,7 +1,7 @@
 'use strict';
 (() => {
   const $=id=>document.getElementById(id);
-  const VERSION='0.4.0-beta.2';
+  const VERSION='0.4.0-beta.3';
   const DEV='';
   const pages={Home:['COCKPIT','⌂'],Combat:['COMBAT','◎'],Systems:['SYSTÈMES','⚙'],FPS:['À PIED','♙'],Settings:['RÉGLAGES','≡'],Bindings:['COMMANDES','≡'],Indicators:['VOYANTS','◉']};
   const actionLabels={

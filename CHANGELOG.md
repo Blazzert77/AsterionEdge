@@ -1,3 +1,7 @@
+# 0.4.0-beta.3 — Des touches pour tout
+
+Profil de touches Asterion pour les commandes sans touche, relais clavier direct quand l’API refuse tout, puissance en allumé/éteint réel, FPS séparés, Réparer tout. Voir [les notes](docs/release-0.4.0-beta.3.md).
+
 # 0.4.0-beta.2 — Corrigé après le premier vol
 
 L’écran passe seul du cockpit à « À pied », avec le bandeau air respirable. Focus rendu au jeu avant chaque commande, relais clavier, voyants expliqués, puissance défilante et réglable au doigt, onglets Composants, Missions et Mon vaisseau, FPS jeu et serveur. Voir [les notes](docs/release-0.4.0-beta.2.md).

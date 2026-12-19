@@ -8,12 +8,12 @@ public static class CockpitView
     static bool? Out(Deploy? d)=>d switch{Deploy.Deployed or Deploy.Deploying=>true,Deploy.Retracted or Deploy.Retracting=>false,_=>null};
     static bool Moving(Deploy? d)=>d is Deploy.Deploying or Deploy.Retracting;
     static bool? On(Toggle? t)=>t==null?null:t.Active;
-    public static object Build(Frame? f,string link,string page,IReadOnlyList<Alert> alerts,IReadOnlyDictionary<string,int?> pips,float peakSpeed,bool actions,object? lastShip=null,IReadOnlyList<MissionEntry>? missions=null)
+    public static object Build(Frame? f,string link,string page,IReadOnlyList<Alert> alerts,float peakSpeed,bool actions,object? lastShip=null,IReadOnlyList<MissionEntry>? missions=null)
     {
         var v=f?.Vehicle;var a=f?.Actor;var w=f?.Weapons;
         bool foot=v==null;
         return new{
-            link,page,alerts,pips,officialActions=actions,
+            link,page,alerts,officialActions=actions,
             phase=f?.Phase.ToString(),shard=f?.Shard,fps=f?.Fps is {} fps?(int?)Math.Round(fps):null,serverFps=f?.ServerFps is {} sfps?(int?)Math.Round(sfps):null,debug=f?.HasDebug??false,
             lastShip=foot?lastShip:null,missions=missions?.Select(m=>new{m.Id,m.Title,m.State,m.Objective,m.Started}).ToArray()??[],
             ship=v==null?null:new{

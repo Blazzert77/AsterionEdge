@@ -17,6 +17,8 @@ public sealed class CockpitLogic(Func<long>? clock=null)
     public static string Explain(Vehicle v,Weapons? w,string lamp,bool armistice)
     {
         if(v.Lamps==null||Lamps.Severity(v.Lamps[lamp])==0)return "";
+        if(lamp=="wpn"&&v.Power?.Weapons==false)return "Alimentation coupée";
+        if(lamp=="wpn"&&v.Mode==MasterMode.Nav)return "Mode NAV : repasse en SCM";
         if(lamp=="wpn"&&w is {Items.Count:>0})
         {
             int cold=w.Items.Count(x=>!x.Powered),locked=w.Items.Count(x=>x.Powered&&!x.Ready);
@@ -86,43 +88,5 @@ public sealed class CockpitLogic(Func<long>? clock=null)
         if(fighting)combatUntil=t+8000;else if(t>combatUntil)combat=false;
         previous=mode??previous;
         Page=mode==OperatorMode.Mining?"minage":mode==OperatorMode.Salvage?"salvage":combat?"combat":"vol";
-    }
-}
-
-/// <summary>Power levels of one ship model, learnt from the player.</summary>
-public sealed class ShipPower
-{
-    public Dictionary<string,int> Last{get;set;}=[];public Dictionary<string,int> Balanced{get;set;}=[];public Dictionary<string,int> Max{get;set;}=[];
-}
-/// <summary>
-/// The game does not send the power allocation. The player taps the level once; orders sent from the cockpit then move it.
-/// What "balance" and "max" give is learnt the same way, per ship model. Changes made in the game itself are not seen.
-/// </summary>
-public sealed class PowerEstimate
-{
-    public const int Limit=12;
-    public static readonly string[] Ids=["weapons","engines","shields","coolers"];
-    readonly Dictionary<string,int?> values=Ids.ToDictionary(x=>x,_=>(int?)null);readonly Dictionary<string,string> last=[];ShipPower ship=new();
-    public IReadOnlyDictionary<string,int?> Values=>values;
-    public void Board(ShipPower power){ship=power;last.Clear();foreach(var k in Ids)values[k]=power.Last.TryGetValue(k,out int v)?v:null;}
-    public void Reset()=>Board(new());
-    void Put(string id,int? level){values[id]=level;if(level is {} v)ship.Last[id]=v;else ship.Last.Remove(id);}
-    public void Set(string id,int level)
-    {
-        if(!Ids.Contains(id)||level is <0 or >Limit)throw new ArgumentException("Niveau invalide");
-        Put(id,level);string order=last.GetValueOrDefault(id,"");
-        if(order=="balance")ship.Balanced[id]=level;else if(order=="max")ship.Max[id]=level;
-    }
-    public void Sent(string id)
-    {
-        if(id=="balance"){foreach(var k in new[]{"weapons","engines","shields"}){last[k]="balance";Put(k,ship.Balanced.TryGetValue(k,out int b)?b:null);}return;}
-        string alias=id switch{"pw"=>"weaponsMax","pt"=>"enginesMax","ps"=>"shieldsMax",_=>id};
-        foreach(var k in Ids)
-        {
-            if(alias==k+"Max"){last[k]="max";Put(k,ship.Max.TryGetValue(k,out int m)?m:null);}
-            else if(alias==k+"Min"){last[k]="";Put(k,0);}
-            else if(alias==k+"Up"){last[k]="";if(values[k] is {} u)Put(k,Math.Min(ship.Max.TryGetValue(k,out int top)?top:Limit,u+1));}
-            else if(alias==k+"Down"){last[k]="";if(values[k] is {} d)Put(k,Math.Max(0,d-1));}
-        }
     }
 }

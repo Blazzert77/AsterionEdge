@@ -12,13 +12,13 @@ public sealed class Engine : IDisposable
     public readonly object Gate=new();
     public readonly List<ActionSpec> Actions;
     readonly Dictionary<string,DefaultBindingSpec> defaultBindings;
-    public const string CurrentVersion = "0.4.0-beta.2";
+    public const string CurrentVersion = "0.4.0-beta.3";
     readonly ContextMachine machine=new();
     readonly CommandFeedback feedback=new();
     readonly LogTail tail=new();
     readonly Dictionary<string,string> official;
     readonly CockpitLogic cockpit=new();
-    readonly PowerEstimate pips=new();
+    int officialRefusals;bool officialWorks;
     public readonly TelemetryClient Telemetry;
     readonly MissionBook missions=new();
     object? lastShip;
@@ -86,7 +86,8 @@ public sealed class Engine : IDisposable
         lock(Gate)
         {
             var state=Telemetry.State;
-            if(state!=GameLink.Live&&!Simulation){shown=null;lastShip=null;cockpit.Reset();pips.Reset();shipKey="";}
+            if(state!=GameLink.Live&&!Simulation){shown=null;lastShip=null;cockpit.Reset();shipKey="";}
+            officialRefusals=0;officialWorks=false;
             if(state==GameLink.Live)Add("Télémétrie officielle connectée","STAR CITIZEN");
             Log.Write("Telemetry link: "+state);
         }
@@ -103,7 +104,7 @@ public sealed class Engine : IDisposable
             if(key!=shipKey)
             {
                 shipKey=key;
-                if(key==""||Simulation)pips.Reset();else{if(!Config.ShipPower.TryGetValue(key,out var power))Config.ShipPower[key]=power=new();pips.Board(power);}
+                
             }
             if(v!=null&&key!=""&&v.HasFlight&&v.Quantum?.State!=QuantumState.Traveling&&!Simulation&&v.Speed>Config.PeakSpeeds.GetValueOrDefault(key)&&v.Speed<3000)Config.PeakSpeeds[key]=v.Speed;
             string alertsBefore=string.Join(",",cockpit.Alerts.Select(a=>a.Id+a.Title));string pageBefore=cockpit.Page;
@@ -136,14 +137,8 @@ public sealed class Engine : IDisposable
         lock(Gate)
         {
             var f=Simulation?demo:Telemetry.State==GameLink.Live?shown:null;
-            return CockpitView.Build(f,Simulation?"Simulation":Telemetry.State.ToString(),f==null?"":SuggestedPage(),f==null?[]:cockpit.Alerts,pips.Values,Simulation?265:Config.PeakSpeeds.GetValueOrDefault(shipKey),Telemetry.State==GameLink.Live&&Telemetry.Actions.Count>0,lastShip,missions.Entries);
+            return CockpitView.Build(f,Simulation?"Simulation":Telemetry.State.ToString(),f==null?"":SuggestedPage(),f==null?[]:cockpit.Alerts,Simulation?265:Config.PeakSpeeds.GetValueOrDefault(shipKey),Telemetry.State==GameLink.Live&&Telemetry.Actions.Count>0,lastShip,missions.Entries);
         }
-    }
-    public void SetPips(string json)
-    {
-        using var doc=JsonDocument.Parse(json);var r=doc.RootElement;
-        lock(Gate)pips.Set(r.GetProperty("id").GetString()??"",r.GetProperty("level").GetInt32());
-        CockpitChanged?.Invoke();
     }
     public void DismissAlert(string id){lock(Gate)cockpit.Dismiss(id);CockpitChanged?.Invoke();}
     public void SetCombatMode(string value)
@@ -153,7 +148,9 @@ public sealed class Engine : IDisposable
     }
     public void SetAutoPage(bool on)=>SaveAppearance(()=>Config.AutoContext=on);
     /// <summary>Name of the game's own action when the running game accepts it through the official service.</summary>
-    GameAction? Official(string id)=>!Simulation&&Telemetry.State==GameLink.Live&&official.TryGetValue(id,out var name)&&Telemetry.Actions.TryGetValue(name,out var action)?action:null;
+    /// <summary>Some game builds answer FAILED to every official action. After three refusals and no success, the keyboard is used alone until the next connection.</summary>
+    bool OfficialRefused=>officialRefusals>=3&&!officialWorks;
+    GameAction? Official(string id)=>!Simulation&&!OfficialRefused&&Telemetry.State==GameLink.Live&&official.TryGetValue(id,out var name)&&Telemetry.Actions.TryGetValue(name,out var action)?action:null;
     public static List<string> DetectFolders()
     {
         HashSet<string> paths=new(StringComparer.OrdinalIgnoreCase);
@@ -247,7 +244,7 @@ public sealed class Engine : IDisposable
     {
         lock(Gate)
         {
-            feedback.Reset();pips.Reset();cockpit.Reset();demo=null;lastShip=null;missions.Clear();
+            feedback.Reset();cockpit.Reset();demo=null;lastShip=null;missions.Clear();
             if(scenario=="STOP") { Simulation=false; machine.Reset();Ship=null;Location=null;Shard=null; Add("Simulation ended","SYSTEM"); }
             else
             {
@@ -273,15 +270,15 @@ public sealed class Engine : IDisposable
         {
             ActionSpec spec; (string Input,int Press,string Source) b; bool sim;
             lock(Gate) { spec=Actions.SingleOrDefault(a=>a.Id==id)??throw new ArgumentException("Unknown action"); b=Resolve(spec);sim=Simulation; }
-            if(sim) { lock(Gate){if(demo!=null)DemoFrames.Press(demo,id);pips.Sent(id);feedback.Sent(id);Add("Test command: "+spec.Label,"SIMULATION · NO INPUT");}Changed?.Invoke();CockpitChanged?.Invoke();return; }
+            if(sim) { lock(Gate){if(demo!=null)DemoFrames.Press(demo,id);feedback.Sent(id);Add("Test command: "+spec.Label,"SIMULATION · NO INPUT");}Changed?.Invoke();CockpitChanged?.Invoke();return; }
             // The game refuses orders while another window is active, and touching the XENEON EDGE activates iCUE: give it the focus back first.
             bool focused=!Config.RestoreFocusFromIcue||await WindowsInput.FocusGame();
             if(!focused)Log.Write("Focus not restored; foreground is "+WindowsInput.ForegroundName());
             if(Official(id) is {} action&&await ExecuteOfficial(spec,action,KeyChord.TryParse(b.Input,out _)))return;
-            if(!KeyChord.TryParse(b.Input,out var chord))throw new InvalidOperationException("Binding absent or unsupported");
+            if(!KeyChord.TryParse(b.Input,out var chord))throw new InvalidOperationException("Aucune touche : importe le profil de touches Asterion dans Star Citizen");
             if(!Running)throw new InvalidOperationException("Star Citizen is stopped");
             await WindowsInput.Send(chord,b.Press);
-            lock(Gate){pips.Sent(id);feedback.Sent(id);Add("Command sent: "+spec.Label,"INPUT · STATE UNKNOWN");}
+            lock(Gate){feedback.Sent(id);Add("Command sent: "+spec.Label,"INPUT · STATE UNKNOWN");}
             Log.Write("Command sent: "+spec.Id);Changed?.Invoke();CockpitChanged?.Invoke();
         }
         finally { actionLock.Release(); }
@@ -297,6 +294,7 @@ public sealed class Engine : IDisposable
             // The order may have reached the game: sending the key as well could toggle the system twice.
             Log.Write($"Official action {spec.Id}: "+e.GetType().Name);throw new InvalidOperationException("Star Citizen n’a pas confirmé la commande");
         }
+        if(status==1)officialWorks=true;else if(status==5)officialRefusals++;
         if(status!=1)Log.Write($"Official action {spec.Id} ({action.Name}): status {status} {reason}");
         switch(status)
         {
@@ -306,7 +304,7 @@ public sealed class Engine : IDisposable
             case 4:throw new InvalidOperationException("Trop rapide, réessaie");
             case 7:throw new InvalidOperationException("Le jeu bloque cette commande (menu ou cinématique)");
             // FAILED: the game did nothing, so the player's own key can safely be pressed instead.
-            default:if(hasKey)return false;throw new InvalidOperationException("Star Citizen a refusé la commande");
+            default:if(hasKey)return false;throw new InvalidOperationException("Le jeu refuse cette commande sans touche : importe le profil de touches Asterion");
         }
     }
     public void SetIndicator(string json)

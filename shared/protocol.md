@@ -57,6 +57,6 @@ Les états appartiennent au Companion, pas à une connexion. Ils survivent aux r
 
 ## Cockpit (v0.4.0)
 
-- Serveur : `{"type":"cockpit","cockpit":{link,page,alerts,ship,states,powered,pips,body,…}}`, dix fois par seconde au plus. `link` : Live, Waiting, NoPassphrase, Rejected, Stale, Off, Simulation. Hors Live/Simulation, aucune valeur n’est envoyée. `GET /cockpit` donne la même chose.
-- Client : `dismissAlert` (id d’alerte), `combatMode` (ask, auto, alerts), `autoPage` (0/1), `pips` (id = `{"id":"weapons","level":1}`, niveau de puissance indiqué par le joueur), `simulate` (scénario, seulement en simulation).
+- Serveur : `{"type":"cockpit","cockpit":{link,page,alerts,ship,states,powered,body,…}}`, dix fois par seconde au plus. `link` : Live, Waiting, NoPassphrase, Rejected, Stale, Off, Simulation. Hors Live/Simulation, aucune valeur n’est envoyée. `GET /cockpit` donne la même chose.
+- Client : `dismissAlert` (id d’alerte), `combatMode` (ask, auto, alerts), `autoPage` (0/1), `simulate` (scénario, seulement en simulation).
 - Une action passe par le service officiel si le jeu l’accepte (`official:true`), sinon par la touche. Une alerte ne déclenche jamais d’action.

@@ -81,11 +81,11 @@ Test("Alerts: a lamp already lit at boarding or on the pad raises nothing until 
  long t=0;var c=new CockpitLogic(()=>t);var f=DemoFrames.Make("BOARD_SHIP");f.Vehicle!.Lamps!["shld"]=Lamp.MinorOn;c.Update(f);t=5000;c.Update(f);Assert(c.Alerts.Count==0);
  f.Vehicle.Lamps["shld"]=Lamp.Nominal;c.Update(f);f.Vehicle.Lamps["shld"]=Lamp.MinorOn;c.Update(f);t=7000;c.Update(f);Assert(c.Alerts.Single().Id=="sys-shld");Assert(CockpitLogic.Explain(f.Vehicle,f.Weapons,"shld",false).Contains("générateur"));
  f.Vehicle.Landed=true;c.Update(f);Assert(c.Alerts.Count==0);});
-Test("Power: level set by the player, followed, remembered per ship",()=>{
- var ship=new ShipPower();var p=new PowerEstimate();p.Board(ship);p.Sent("weaponsUp");Assert(p.Values["weapons"]==null);p.Set("weapons",1);p.Sent("weaponsUp");Assert(p.Values["weapons"]==2);for(int i=0;i<5;i++)p.Sent("weaponsDown");Assert(p.Values["weapons"]==0);
- p.Set("engines",2);p.Sent("balance");Assert(p.Values["engines"]==null);p.Set("engines",3);p.Sent("enginesUp");p.Sent("balance");Assert(p.Values["engines"]==3);p.Sent("ps");Assert(p.Values["shields"]==null);p.Set("shields",5);p.Sent("shieldsDown");p.Sent("ps");Assert(p.Values["shields"]==5);
- p.Board(new ShipPower());Assert(p.Values["engines"]==null);p.Board(ship);Assert(p.Values["engines"]==3&&p.Values["shields"]==5);
- foreach(var (id,n) in new[]{("radar",1),("weapons",-1),("weapons",13)}){try{p.Set(id,n);throw new Exception("accepted");}catch(ArgumentException){}}});
+Test("Key profile: every binding is read back, unique and free in the game's defaults",()=>{
+ var rows=Bindings.Parse(File.ReadAllText(Path.Combine(Path.GetDirectoryName(args[0])!,"Asterion.xml")));Assert(rows.Count()>=30);
+ Assert(rows.All(b=>b.Status=="BOUND"&&KeyChord.TryParse(b.Input,out _)));Assert(rows.Select(b=>b.Input).Distinct().Count()==rows.Count());
+ var defaults=File.ReadAllText(Path.Combine(Path.GetDirectoryName(args[0])!,"4.10-default-keyboard.json"));Assert(rows.All(b=>!defaults.Contains("\""+b.Input+"\"")));
+ var catalog=File.ReadAllText(args[0]);Assert(rows.All(b=>catalog.Contains("\""+b.Action+"\"")));});
 Test("Missions: French and English notifications, objectives and endings",()=>{
  var b=new MissionBook();const string id="11111111-2222-3333-4444-555555555555",ob="aaaaaaaa-2222-3333-4444-555555555555";
  string N(string text,string o)=>$"<2026-12-19T08:40:00.000Z> [Notice] <SHUDEvent_OnNotification> Added notification \"{text}: \" [51] to queue. New queue size: 2, MissionId: [{id}], ObjectiveId: [{o}] [Team]";

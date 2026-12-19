@@ -23,7 +23,7 @@ window.AsterionCockpit=(link)=>{
   const path=(s,d,stroke,width,fill='none')=>{const p=document.createElementNS(NS,'path');if(d)p.setAttribute('d',d);p.setAttribute('fill',fill);p.style.stroke=stroke;p.setAttribute('stroke-width',width);s.append(p);return p;};
 
   const root=document.getElementById('stage');
-  let d={link:'Off'},state=null,connected=false,page='vol',manual=false,suggested='',built='',powerX=0,icueFps=null;
+  let d={link:'Off'},state=null,connected=false,page='vol',manual=false,suggested='',built='',icueFps=null;
   const act=id=>(state?.actions||[]).find(a=>a.id===id);
   const bound=id=>connected&&(state?.simulation||!!act(id)?.bound);
   const key=id=>{const a=act(id);return !a||!a.input?'':a.input.replace(/^(kb1|mo1)_/i,'').replace('mouse','souris ').toUpperCase();};
@@ -82,7 +82,7 @@ window.AsterionCockpit=(link)=>{
     const e=el('div','c-ring'),s=svg(320,336),arcs=el('div'),hull=el('span','c-n');add(e,s);
     const g=document.createElementNS(NS,'g');s.append(g);
     const body=path(s,'M160 82 174 130 178 160 236 206 230 222 180 208 176 236 160 246 144 236 140 208 90 222 84 206 142 160 146 130Z','var(--ok)',3,'rgba(0,0,0,.3)');
-    add(e,arcs,add(el('div','hull'),hull));let count=-1,parts=[];
+    add(e,arcs,add(el('div','hull'),hull,el('span','c-k','Vaisseau')));let count=-1,parts=[];
     on(()=>{
       const f=d.ship?.faces||[];
       if(f.length!==count){count=f.length;g.replaceChildren();arcs.replaceChildren();const mid=count===1?[270]:count===2?[270,90]:[270,90,180,0],half=count===1?178:count===2?80:38;
@@ -126,42 +126,39 @@ window.AsterionCockpit=(link)=>{
     return add(p,h);
   }
   const PW=[['weapons','Armes','weap'],['engines','Moteurs','eng'],['shields','Boucliers','sh'],['coolers','Refroid.','cool']];
-  const SEEN=[['Radar','ping','radr','radr'],['Survie','heal',null,'life'],['Quantum','map','qdrv',null]];
   const gap=()=>{const g=el('div','c-b s');g.style.visibility='hidden';return g;};
-  // Only power here: one column per component, dragged sideways with a finger.
+  // Real on/off state of a group, as the game sends it; a tap switches it. Pip counts are not sent by the game, so none is shown.
+  function onoff(id,label){const b=small(id,'','c-sw');b.setAttribute('aria-label',label+' : allumer ou éteindre');on(()=>{const v=d.states?.[id];text(b,v==null?'—':v?'ALLUMÉ':'ÉTEINT');b.classList.toggle('on',v===true);b.classList.toggle('off',v===false);});return b;}
   function powerPanel(){
-    const p=el('div','c-pow'),row=el('div','c-scroll c-cols'),hint=el('span','c-k');
-    for(const [id,label] of PW){
-      const pips=el('div','c-pips');let n=0,sig='';
-      on(()=>{const v=d.pips?.[id],q=v==null;n=Math.max(6,v||0);const k=n+'|'+v;if(k===sig)return;sig=k;
-        while(pips.childElementCount>n)pips.lastChild.remove();while(pips.childElementCount<n){const c=el('button'),i=pips.childElementCount+1;c.setAttribute('aria-label',`${label} : niveau ${i}`);c.onclick=()=>link.send('pips',JSON.stringify({id,level:i===1&&d.pips?.[id]===1?0:i})).catch(e=>toast(e.message));pips.append(c);}
-        cls(pips,'c-pips'+(q?' q':''));[...pips.children].forEach((c,i)=>cls(c,!q&&i<v?'on':''));});
-      const plus=small(id+'Up','+'),minus=small(id+'Down','−');plus.setAttribute('aria-label',label+' plus');minus.setAttribute('aria-label',label+' moins');const num_=el('span','c-n');on(()=>text(num_,d.pips?.[id]??'?'));
-      row.append(add(el('div','c-col'),add(el('div','c-lv'),num_),plus,pips,minus,id==='coolers'?gap():small(id+'Max','MAX','c-b s'),el('span','c-k',label)));
+    const p=el('div','c-pow'),row=el('div','c-cols');
+    for(const [id,label,icon] of PW){
+      const cool=id==='coolers',plus=small(id+'Up','+'),minus=small(id+'Down','−');plus.setAttribute('aria-label',label+' plus');minus.setAttribute('aria-label',label+' moins');
+      let top;if(cool){top=el('div','c-sw');on(()=>{const v=d.states?.coolers;text(top,v==null?'—':v?'ALLUMÉ':'ÉTEINT');top.classList.toggle('lit',v===true);top.classList.toggle('off',v===false);});}else top=onoff(id,label);
+      row.append(add(el('div','c-col'),add(el('div','c-pt'),ic(icon,34),el('span','',label)),top,plus,minus,cool?gap():small(id+'Max','MAX','c-b s')));
     }
-    for(const [label,icon,lamp,pow] of SEEN){const c=el('div','c-col c-seen'),w=el('b');const b=el('button','c-b s','RÉGLER');b.onclick=()=>choose('composants');add(c,ic(icon,44),w,el('small','','Niveau non fourni par le jeu'),b,el('span','c-k',label));on(()=>{const v=sysState(lamp,pow);text(w,WORD[v]);cls(w,v);});row.append(c);}
-    const bar_=el('div','c-sb'),thumb=el('i');bar_.append(thumb);const move=()=>{const r=row.clientWidth/(row.scrollWidth||1);thumb.style.width=r*100+'%';thumb.style.left=(row.scrollLeft/(row.scrollWidth||1))*100+'%';powerX=row.scrollLeft;};row.addEventListener('scroll',move,{passive:true});requestAnimationFrame(()=>{row.scrollLeft=powerX;move();});
-    on(()=>text(hint,PW.slice(0,3).some(([id])=>d.pips?.[id]==null)?'Touche ton niveau actuel':'≈ suivi'));
-    return add(p,add(el('div','hd'),el('span','c-h','Puissance'),hint),row,bar_,small('balance','ÉQUILIBRER','c-b s'));
+    return add(p,add(el('div','hd'),el('span','c-h','Puissance')),row,small('balance','ÉQUILIBRER','c-b s'));
   }
   const WORD={ok:'OK',minor:'À VÉRIFIER',major:'CRITIQUE',off:'ÉTEINT',unknown:'—',lit:'ALLUMÉ'};
   function sysState(lamp,pow){const on_=pow?d.powered?.[pow]:null;let v=lamp?d.ship?.lamps?.[lamp]||'unknown':on_==null?'unknown':on_?'lit':'off';return on_===false&&v!=='major'?'off':v;}
-  function sysRow(label,icon,lamp,pow){const r=el('div','r'),e=el('em'),n=el('small');add(r,ic(icon,28),add(el('div','nm'),el('span','',label),n),e);on(()=>{const v=sysState(lamp,pow),note=lamp&&(v==='minor'||v==='major')?d.ship?.notes?.[lamp]:'';cls(r,'r '+v);text(e,WORD[v]);text(n,note||'');hide(n,!note);});return r;}
-  const SYS=[['Générateur','pwr','pwr','pwr'],['Boucliers','sh','shld',null],['Armes','weap','wpn',null],['Moteurs','eng','thr',null],['Refroidissement','cool','cool','cool'],['Radar','ping','radr','radr'],['Moteur quantum','map','qdrv',null],['Survie','heal',null,'life']];
+  function sysRow(label,icon,lamp,pow,sw){
+    const r=el('div','r'),e=el('em'),n=el('small');add(r,ic(icon,28),add(el('div','nm'),el('span','',label),n),e);
+    if(sw&&page==='composants'){const b=small(sw,'','c-b s sw');r.append(b);on(()=>{const v=d.states?.[sw];hide(b,v==null);text(b,v?'COUPER':'ALLUMER');b.setAttribute('aria-label',(v?'Couper : ':'Allumer : ')+label);});}
+    on(()=>{let v=sysState(lamp,pow);if(sw&&d.states?.[sw]===false&&v!=='major')v='off';const note=lamp&&(v==='minor'||v==='major')?d.ship?.notes?.[lamp]:v==='off'&&!sw?'S’allume sur l’écran du vaisseau':'';cls(r,'r '+v);text(e,WORD[v]);text(n,note||'');hide(n,!note);});return r;}
+  const SYS=[['Générateur','pwr','pwr','pwr'],['Boucliers','sh','shld',null,'shields'],['Armes','weap','wpn',null,'weapons'],['Moteurs','eng','thr',null,'engines'],['Refroidissement','cool','cool','cool'],['Radar','ping','radr','radr'],['Moteur quantum','map','qdrv',null],['Survie','heal',null,'life']];
   function gunList(max){const list=el('div','c-sys');list.style.flex='1 1 0';let sig='';
     on(()=>{const g=d.ship?.weapons||[],k=JSON.stringify(g);if(k===sig)return;sig=k;list.replaceChildren();if(!g.length)list.append(add(el('div','r unknown'),el('span','','Aucune arme signalée')));for(const x of g.slice(0,max)){const c={ready:'ok',blocked:'minor',off:'major'}[x.state];const r=el('div','r '+c);r.style.maxHeight='62px';add(r,el('span','',x.name),el('em','',{ready:'PRÊTE',blocked:'BLOQUÉE',off:'SANS ÉNERGIE'}[x.state]));list.append(r);}if(g.length>max)list.append(el('div','c-k',`+ ${g.length-max} autres`));});return list;}
   function combatBody(){
     const b=el('div','c-body');const s=el('div','c-sys');s.style.cssText='flex:1 1 0;min-width:380px';s.append(el('div','c-h','Mes systèmes'));for(const x of SYS)s.append(sysRow(...x));
     const w=el('div','c-sys');w.style.cssText='width:420px;flex-shrink:0';add(w,el('div','c-h','Mes armes'),gunList(7));
     const t=el('div','c-pad');t.style.gridTemplateColumns='1fr 1fr';add(t,small('attacker','ATTAQUANT','c-b s'),small('hostile','HOSTILE SUIVANT','c-b s'));add(w,t);
-    const c=el('div','c-grid');c.style.cssText='flex:0 0 250px';add(c,tile('decoy'),tile('noise'),tile(act('repair')?.bound?'repair':'shieldsMax'));
+    const c=el('div','c-grid');c.style.cssText='flex:0 0 250px';add(c,tile('decoy'),tile('noise'),tile('shieldsMax'));
     return add(b,s,powerPanel(),w,c);
   }
   function partsBody(){
     const b=el('div','c-body'),s=el('div','c-sys');s.style.flex='1.15 1 0';s.append(el('div','c-h','Mes composants'));for(const x of [...SYS,['Gravité à bord','grav',null,'grav']])s.append(sysRow(...x));
     const w=el('div','c-sys');w.style.flex='1 1 0';add(w,el('div','c-h','Mes armes'),gunList(7));
     const m=el('div','c-sys');m.style.cssText='width:380px;flex-shrink:0';const pad=el('div','c-pad big');add(pad,small('mfdpower','ÉNERGIE','c-b s'),small('mfdup','▲'),small('mfddiag','DIAGNOSTIC','c-b s'),small('mfdleft','◀'),small('mfddown','▼'),small('mfdright','▶'),small('mfdprev','‹ ÉCRAN','c-b s'),gap(),small('mfd','ÉCRAN ›','c-b s'));
-    const tip=el('p','c-tip');on(()=>text(tip,bound('mfdup')?'Ces flèches pilotent l’écran du vaisseau, dans le jeu : radar, survie, quantum et le reste s’y règlent.':'À faire une fois : donne une touche aux flèches « MFD » dans les raccourcis de Star Citizen, puis touche un bouton ci-dessus pour entrer la même.'));
+    const tip=el('p','c-tip');on(()=>text(tip,bound('mfdup')?'Ces flèches pilotent l’écran du vaisseau, dans le jeu : radar, survie, quantum et le reste s’y règlent.':'À faire une fois : importe le profil de touches Asterion dans Star Citizen. Il donne une touche à ces flèches, aux portes, aux verrous et aux émotes.'));
     return add(b,s,w,add(m,el('div','c-h','Écran du jeu'),pad,tip));
   }
   function missionsBody(){
@@ -175,7 +172,7 @@ window.AsterionCockpit=(link)=>{
   }
   function lastShipBody(){
     const b=el('div','c-body'),box=el('div','c-last');const none=el('p','c-tip'),head=el('div','c-stale');
-    const left=el('div','c-bars');const s=()=>d.lastShip;add(left,bar('Coque',()=>s()?.health,.9,.4),bar('Bouclier le plus faible',()=>s()?.faces?.length?Math.min(...s().faces):null,.5,.1),bar('Hydrogène',()=>s()?.hydrogen),bar('Quantum',()=>s()?.quantumFuel));
+    const left=el('div','c-bars');const s=()=>d.lastShip;add(left,bar('État du vaisseau',()=>s()?.health,.9,.4),bar('Bouclier le plus faible',()=>s()?.faces?.length?Math.min(...s().faces):null,.5,.1),bar('Hydrogène',()=>s()?.hydrogen),bar('Quantum',()=>s()?.quantumFuel));
     const g=el('div','c-sys');for(const [label,icon,get] of [['Alimentation','pwr',x=>x.powered==null?'unknown':x.powered?['ok','ALLUMÉ']:['off','ÉTEINT']],['Portes','doors',x=>x.doorsOpen==null?'unknown':x.doorsOpen?['minor','OUVERTES']:['ok','FERMÉES']],['Verrous','lockd',x=>x.doorsLocked==null?'unknown':x.doorsLocked?['ok','VERROUILLÉ']:['minor','OUVERTS']],['Lumières','lights',x=>x.lights?['lit','ALLUMÉES']:['off','ÉTEINTES']],['Lieu','map',x=>['lit',x.place||'—']],['Composants à voir','tool',x=>{const n=Object.entries(x.lamps||{}).filter(([k,v])=>!['prox','hit','misl'].includes(k)&&['minor','major'].includes(v)).length;return n?['minor',String(n)]:['ok','AUCUN'];}]]){const r=el('div','r'),e=el('em');add(r,ic(icon,28),el('span','',label),e);on(()=>{if(!s())return;const v=[].concat(get(s()));cls(r,'r '+v[0]);text(e,v[1]||'—');});g.append(r);}
     const body=add(el('div','c-two'),left,g);
     on(()=>{const x=s();hide(body,!x);hide(head,!x);hide(none,!!x);if(x){const min=Math.max(0,Math.round((Date.now()-x.at)/60000));text(head,`${x.name} · relevé ${min<1?'à l’instant':'il y a '+min+' min'}, quand tu as quitté les commandes`);}else text(none,'Aucun vaisseau relevé pour l’instant. Prends les commandes une fois : ses dernières valeurs resteront ici.');});
@@ -212,13 +209,16 @@ window.AsterionCockpit=(link)=>{
     const ct=el('span','c-k'),cn=el('b'),normal=add(el('div'),ct,cn),banner=el('div','c-banner blink');add(mid,normal,banner);
     on(()=>{const c=d.contract,a=page==='combat'?(d.alerts||[]).find(x=>x.kind==='missile'||x.kind==='hull'||x.kind==='attack'):null;hide(banner,!a);hide(normal,!!a);if(a)text(banner,a.title);text(ct,c?`Contrat suivi · ${c.done}/${c.total}`:'Contrat suivi');text(cn,c?(c.objective||c.title):'Aucun');});
     for(const [k,get] of [['Lieu',()=>d.place],['Juridiction',()=>d.jurisdiction],['aUEC',()=>d.uec==null?null:num(d.uec)]]){const b=el('b');add(head,add(el('div','c-info'),el('span','c-k',k),b));on(()=>text(b,get()));}
-    const fk=el('span','c-k'),fv=el('b');add(head,add(el('div','c-info'),fk,fv));on(()=>{text(fk,icueFps!=null?'FPS iCUE / serveur':'FPS jeu / serveur');const g=icueFps??d.fps;text(fv,(g??'—')+' / '+(d.serverFps??'—'));fv.title=d.link==='Live'&&!d.debug?'Active « Game Telemetry Debug Info » dans les options du jeu':'';});
+    // iCUE also counts generated frames, so its value is never far below the game's own: otherwise it measures something else.
+    const gameFps=()=>icueFps!=null&&(d.fps==null||icueFps>=d.fps*.8)?Math.round(icueFps):d.fps;
+    for(const [k,get] of [['FPS jeu',gameFps],['FPS serveur',()=>d.serverFps]]){const b=el('b');const c=add(el('div','c-info'),el('span','c-k',k),b);add(head,c);on(()=>{text(b,get()??'—');c.title=d.link==='Live'&&!d.debug?'Active « Game Telemetry Debug Info » dans les options du jeu':'';});}
     const lk=el('div','c-link'),lt=el('span');add(lk,el('i'),lt);on(()=>{const ok=connected&&['Live','Simulation'].includes(d.link);cls(lk,'c-link'+(ok?' on':connected?' wait':''));text(lt,!connected?'COMPANION':d.link==='Live'?(d.officialActions?'JEU':'JEU · LECTURE'):d.link==='Simulation'?'DÉMO':'JEU ?');});
     const set=el('button','c-tab');set.style.cssText='width:60px;padding:0;display:grid;place-items:center;flex-shrink:0';set.setAttribute('aria-label','Réglages');set.append(ic('set',28));set.onclick=()=>link.open('Settings');add(head,lk,set);
 
     const main=el('main','c-main'),right=el('section','c-panel c-right');
     const tabs=el('div','c-tabs');for(const id of foot?FOOT:data?SHIP:[...SHIP,'pied']){const b=el('button','c-tab'+(id===page?' on':''),NAMES[id]);b.setAttribute('aria-pressed',id===page);b.onclick=()=>choose(id);tabs.append(b);}
-    const auto=el('button','c-tab','AUTO');auto.style.marginLeft='auto';auto.onclick=()=>link.send('autoPage',state?.autoContext?'0':'1').then(()=>{manual=false;suggested='';refresh();}).catch(e=>toast(e.message));on(()=>{cls(auto,'c-tab'+(state?.autoContext&&!manual?' on':''));auto.title=state?.autoContext?'La page suit ce que tu fais':'Page fixe';});tabs.append(auto);
+    const fix=el('button','c-tab c-fix');fix.dataset.action='repair';add(fix,ic('tool',26),el('span','','RÉPARER TOUT'));fix.onclick=()=>press('repair',fix);on(()=>{hide(fix,!d.ship);const l=d.ship?.lamps||{},bad=['pwr','wpn','thr','shld','cool','qdrv','radr'].some(k=>l[k]==='major');cls(fix,'c-tab c-fix'+(bad?' al':'')+(bound('repair')?'':' un'));});tabs.append(fix);
+    const auto=el('button','c-tab','AUTO');auto.onclick=()=>link.send('autoPage',state?.autoContext?'0':'1').then(()=>{manual=false;suggested='';refresh();}).catch(e=>toast(e.message));on(()=>{cls(auto,'c-tab'+(state?.autoContext&&!manual?' on':''));auto.title=state?.autoContext?'La page suit ce que tu fais':'Page fixe';});tabs.append(auto);
     add(right,tabs);if(page==='vol')right.append(quantumBar());
     const bodies={combat:combatBody,composants:partsBody,missions:missionsBody,vaisseau:lastShipBody};
     if(bodies[page])right.append(bodies[page]());
@@ -234,7 +234,7 @@ window.AsterionCockpit=(link)=>{
     if(d.page!==suggested){suggested=d.page;if(d.page&&follow){page=d.page;manual=false;}}
     // Never leave a ship page open on foot, or the reverse.
     if(d.body&&!d.ship&&!FOOT.includes(page))page='pied';else if(d.ship&&!SHIP.includes(page))page=d.page||'vol';
-    const k=[page,!!(d.ship||d.body),!!d.ship,!!act('repair')?.bound].join();
+    const k=[page,!!(d.ship||d.body),!!d.ship].join();
     if(k!==built&&!link.holding()){built=k;build();}
     for(const f of live.slice())f();for(const f of extra)f();
   }

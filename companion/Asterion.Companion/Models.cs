@@ -18,7 +18,6 @@ public sealed class Config
     // ask: page changes when you engage, pop-up when attacked. auto: also changes when attacked. alerts: never changes by itself.
     public string CombatMode { get; set; } = "ask";
     public Dictionary<string,float> PeakSpeeds { get; set; } = [];
-    public Dictionary<string,Asterion.Core.Telemetry.ShipPower> ShipPower { get; set; } = [];
     public string StarCitizenPath { get; set; } = "";
     public string Branch { get; set; } = "LIVE";
     public string BindingProfile { get; set; } = "";
@@ -67,7 +66,7 @@ public sealed class Config
             c=new Config();
         }
         c.StarCitizenPath??=""; c.BindingProfile??=""; c.UpdateRepository??=""; c.UpdateFeedUrl??="";
-        c.Overrides??=[]; c.LogRules??=[]; c.PeakSpeeds??=[]; c.ShipPower??=[]; c.TelemetryPassphrase??="";
+        c.Overrides??=[]; c.LogRules??=[]; c.PeakSpeeds??=[]; c.TelemetryPassphrase??="";
         if(c.TelemetryPort is <1024 or >65535)c.TelemetryPort=2942;
         if(!new[]{"ask","auto","alerts"}.Contains(c.CombatMode))c.CombatMode="ask";
         c.LogRules.RemoveAll(r=>r==null||r.Pattern==null||r.LocalActor==null);

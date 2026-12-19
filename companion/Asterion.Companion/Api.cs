@@ -117,7 +117,6 @@ public sealed class Api(Engine engine)
                         case "theme": engine.SetTheme(id);break;
                         case "manufacturerColors": engine.SetManufacturerColors(id=="1"||id.Equals("true",StringComparison.OrdinalIgnoreCase));break;
                         case "dismissAlert": engine.DismissAlert(id);break;
-                        case "pips": engine.SetPips(id);break;
                         case "combatMode": engine.SetCombatMode(id);break;
                         case "autoPage": engine.SetAutoPage(id=="1");break;
                         case "simulate": if(!engine.Simulation)throw new InvalidOperationException("Simulation inactive");engine.Simulate(id);break;
