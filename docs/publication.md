@@ -18,7 +18,7 @@ L’APK n’est là qu’en secours, si la tablette n’arrive pas à le récup�
 4. Dans Star Citizen, une seule fois : **Options > Comms, FOIP, VR & Head Tracking**, tout en bas, mets **Game Telemetry** et **Game Telemetry Actions** sur **Yes**.
 5. Toujours une seule fois, charge les touches : **Options > Keybindings > Advanced Controls Customization > Control Profiles > Asterion**, pour le clavier. Tes touches actuelles sont gardées dedans.
 
-Tu avais déjà une version ? Installe par-dessus, puis remplace l’ancien widget dans iCUE.
+Tu as la 0.4.2 ou plus récent ? Touche simplement « MISE À JOUR » sur le cockpit. Avant la 0.4.2 : installe par-dessus, puis remplace l’ancien widget dans iCUE.
 
 **[Guide complet](https://github.com/Blazzert77/AsterionEdge/blob/main/docs/setup.md)** · **[Guide tablette](https://github.com/Blazzert77/AsterionEdge/blob/main/docs/tablette.md)**
 

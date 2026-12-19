@@ -10,7 +10,9 @@ Il faut un PC sous Windows 10 ou 11 (64 bits), Star Citizen 5.0, et un Corsair X
 
 Asterion tourne ensuite près de l’horloge et démarre avec Windows.
 
-**Tu avais déjà une version ?** Installe par-dessus, tes réglages restent. Sur Xeneon, retire l’ancien widget dans iCUE et remets le nouveau.
+**Mettre à jour** : touche « MISE À JOUR » en haut du cockpit quand le bouton apparaît. Asterion s’occupe du reste.
+
+Depuis une version avant la 0.4.2, installe par-dessus, tes réglages restent. Sur Xeneon, retire l’ancien widget dans iCUE et remets le nouveau, une dernière fois.
 
 ## 2. Afficher le cockpit
 
@@ -61,4 +63,4 @@ Le cockpit s’affiche quand tu montes dans un vaisseau, et passe « À pied » 
 
 ## Tes données
 
-Tout reste sur ton PC, et sur tes tablettes si tu les actives. Rien n’est envoyé sur Internet. Pour désinstaller : menu Démarrer > Asterion Edge > Désinstaller.
+Tes données restent sur ton PC, et sur tes tablettes si tu les actives. Asterion contacte seulement GitHub, pour savoir si une nouvelle version existe et la télécharger quand tu le demandes. Pour désinstaller : menu Démarrer > Asterion Edge > Désinstaller.

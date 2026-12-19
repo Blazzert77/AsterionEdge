@@ -12,7 +12,7 @@ public sealed class Engine : IDisposable
     public readonly object Gate=new();
     public readonly List<ActionSpec> Actions;
     readonly Dictionary<string,DefaultBindingSpec> defaultBindings;
-    public const string CurrentVersion = "0.4.1";
+    public const string CurrentVersion = "0.4.2";
     readonly ContextMachine machine=new();
     readonly CommandFeedback feedback=new();
     readonly LogTail tail=new();
@@ -244,7 +244,7 @@ public sealed class Engine : IDisposable
             autoContext=Config.AutoContext,combatMode=Config.CombatMode,telemetry=Telemetry.State.ToString(),accent=Accent(),theme=Config.Theme,manufacturerColors=Config.ManufacturerColors,language=Config.Language,holdDuration=Config.HoldDuration,clients=Clients,
             appearance=new { theme=Config.Theme,accent=Accent(),accent2=Config.Accent2,background=Config.Background,panel=Config.Panel,panelOpacity=Config.PanelOpacity,fontScale=Config.FontScale,radius=Config.Radius,glow=Config.Glow,quickColumns=Config.QuickColumns,density=Config.Density,animations=Config.Animations,manufacturerColors=Config.ManufacturerColors },
             economy=new { balance=AuecBalance,sessionEarnings=SessionEarnings,sessionCashflow=SessionCashflow,mission=ActiveMission,source=(SessionEarnings.HasValue||SessionCashflow.HasValue)?"GAME.LOG":"UNAVAILABLE",note="Flux observé uniquement — pas un solde ni une comptabilité complète" },
-            update=new { checkedRemote=Update.Checked,available=Update.Available,current=Update.CurrentVersion,latest=Update.LatestVersion,url=Update.Url,error=Update.Error },
+            update=new { checkedRemote=Update.Checked,available=Update.Available,current=Update.CurrentVersion,latest=Update.LatestVersion,url=Update.Url,error=updateError!=""?updateError:Update.Error,step=updateStep,percent=updatePercent },
             contextHint="Le canal du vaisseau indique une présence à bord présumée, pas la prise du siège pilote. Les états des équipements ne sont pas fournis par Game.log.",
             indicators=CommandFeedback.Definitions.Select(d=>new {d.Id,d.On,d.Off,state=feedback.Get(d.Id)}).ToArray(),
             keys=new { ready=keysReady,missing=missingKeys },
@@ -479,6 +479,39 @@ public sealed class Engine : IDisposable
         if(!OperatingSystem.IsWindows())return;
         System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo($"http://127.0.0.1:{Config.Port}{path}"){UseShellExecute=true});
     }
+    string updateStep="",updateError="";int updatePercent;DateTime nextUpdateCheck=DateTime.MinValue;
+    /// <summary>Raised once the new installer has started: the Companion has to close so that its files can be replaced. It is started again by the installer.</summary>
+    public event Action? CloseForUpdate;
+    /// <summary>False for the portable version, which is replaced by hand.</summary>
+    public bool CanInstall{get;set;}=true;
+    public void CheckUpdateNow(){lock(Gate)nextUpdateCheck=DateTime.MinValue;}
+    public void InstallUpdate()
+    {
+        UpdateState update;
+        lock(Gate)
+        {
+            update=Update;if(!update.Available)throw new InvalidOperationException("Tu as déjà la dernière version");
+            if(!CanInstall||!OperatingSystem.IsWindows()){OpenUpdate();return;}
+            if(updateStep!="")return;
+            updateStep="download";updateError="";updatePercent=0;
+        }
+        Changed?.Invoke();
+        _=Task.Run(async()=>{
+            try
+            {
+                string file=await Updater.Download(update,Config.UpdateRepository,p=>{lock(Gate)updatePercent=p;Changed?.Invoke();},CancellationToken.None);
+                lock(Gate)updateStep="install";Changed?.Invoke();Log.Write($"Update {update.LatestVersion} downloaded and checked");
+                await Task.Delay(700); // Lets the screens show the last step before the link closes.
+                using var p=Process.Start(new ProcessStartInfo(file,$"/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /UPDATE=1 \"/APPEXE={Environment.ProcessPath}\""){UseShellExecute=false})??throw new InvalidOperationException("Installateur non lancé");
+                CloseForUpdate?.Invoke();
+            }
+            catch(Exception e) when(e is HttpRequestException or IOException or InvalidOperationException or OperationCanceledException or UnauthorizedAccessException or System.ComponentModel.Win32Exception)
+            {
+                Log.Write("Update failed: "+e.GetType().Name+" "+e.Message);
+                lock(Gate){updateStep="";updateError=e is InvalidOperationException?e.Message:"Téléchargement impossible, réessaie plus tard";}Changed?.Invoke();
+            }
+        });
+    }
     public void OpenUpdate()
     {
         string url;
@@ -494,7 +527,7 @@ public sealed class Engine : IDisposable
     public async Task Monitor(CancellationToken cancel)
     {
         _=Task.Run(()=>Telemetry.Run(cancel),CancellationToken.None);
-        int tick=0; DateTime bindingTime=default; DateTime nextUpdateCheck=DateTime.MinValue;
+        int tick=0; DateTime bindingTime=default;Updater.Clean();
         while(!cancel.IsCancellationRequested)
         {
             try
@@ -544,12 +577,12 @@ public sealed class Engine : IDisposable
                 Changed?.Invoke();
                 if(Config.CheckForUpdates && DateTime.UtcNow>=nextUpdateCheck)
                 {
-                    nextUpdateCheck=DateTime.UtcNow.AddHours(6);
+                    nextUpdateCheck=DateTime.UtcNow.AddHours(1);
                     var result=await UpdateChecker.CheckGitHub(Config.UpdateRepository,CurrentVersion,cancel);
                     lock(Gate)
                     {
                         bool newlyAvailable=result.Available && (!Update.Available || Update.LatestVersion!=result.LatestVersion);
-                        Update=result;
+                        if(result.Error==""||!Update.Available)Update=result;
                         if(newlyAvailable)Add($"Mise à jour disponible : v{result.LatestVersion}","UPDATE");
                     }
                     Changed?.Invoke();

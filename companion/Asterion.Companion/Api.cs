@@ -14,7 +14,7 @@ namespace Asterion.Companion;
 public sealed class Api(Engine engine)
 {
     WebApplication? app,lan;readonly SemaphoreSlim lanGate=new(1,1);int lanClients;string lanError="",lastOrigin="?";
-    static readonly string[] WidgetFiles=["index.html","style.css","cockpit.css","cockpit.js","app.js","tablet.css","tablet.js","icon.svg"];
+    static readonly string[] WidgetFiles=["index.html","boot.js","style.css","cockpit.css","cockpit.js","app.js","tablet.css","tablet.js","icon.svg"];
     static string Base(string folder,string file)=>Path.Combine(AppContext.BaseDirectory,folder,file);
     const string AppleHead="""<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Asterion"><meta name="apple-mobile-web-app-status-bar-style" content="black"><link rel="apple-touch-icon" href="icon.png">""";
     static string Mime(string file)=>Path.GetExtension(file) switch{".css"=>"text/css",".js"=>"text/javascript",".svg"=>"image/svg+xml",".png"=>"image/png",".apk"=>"application/vnd.android.package-archive",_=>"text/html; charset=utf-8"};
@@ -101,6 +101,8 @@ public sealed class Api(Engine engine)
     {
         string origin=ctx.Request.Headers.Origin.ToString();
         if(tablet){if(origin!=$"http://{ctx.Request.Host}"){engine.Log.Write($"Tablet request refused: origin {(origin.Length>80?origin[..80]:origin)} for {ctx.Request.Host}");ctx.Response.StatusCode=403;return;}}
+        // A web site open in a browser of this PC must not be able to press buttons; the iCUE widget has no such origin.
+        else if(Uri.TryCreate(origin,UriKind.Absolute,out var site)&&(site.Scheme is "http" or "https")&&!site.IsLoopback){engine.Log.Write("Request refused from a web site: "+site.Host);ctx.Response.StatusCode=403;return;}
         else if(origin!=lastOrigin){lastOrigin=origin;engine.Log.Write("Widget origin: "+(origin==""?"none":origin.Length>120?origin[..120]:origin));}
         if(!ctx.WebSockets.IsWebSocketRequest){ctx.Response.StatusCode=400;return;}
         using var ws=await ctx.WebSockets.AcceptWebSocketAsync();
@@ -193,6 +195,7 @@ public sealed class Api(Engine engine)
                         case "simulate": if(!engine.Simulation)throw new InvalidOperationException("Simulation inactive");engine.Simulate(id);break;
                         case "openUpdate" or "openTablet" when tablet:throw new InvalidOperationException("À faire sur le PC");
                         case "openUpdate": engine.OpenUpdate();break;
+                        case "installUpdate": engine.InstallUpdate();break;
                         case "openTablet": engine.OpenPage("/tablet");break;
                         case "test": engine.TestSignal();break;
                         case "ping":queue.Writer.TryWrite(new{type="pong"});break;

@@ -88,4 +88,24 @@ Test("Feedback belongs to Companion, survives snapshots, and failed commands can
  door=Snapshot().GetProperty("actions").EnumerateArray().Single(a=>a.GetProperty("id").GetString()=="doors");Check(door.GetProperty("indicator").GetProperty("active").GetBoolean());Check(!door.GetProperty("stateKnown").GetBoolean());
  engine.Simulate("STOP");door=Snapshot().GetProperty("actions").EnumerateArray().Single(a=>a.GetProperty("id").GetString()=="doors");Check(door.GetProperty("indicator").GetProperty("active").ValueKind==JsonValueKind.Null);
 });
+Test("Update: only the official installer, checked before it can run",()=>{
+ const string repo="Blazzert77/AsterionEdge",file="https://github.com/Blazzert77/AsterionEdge/releases/download/v9.0.0/AsterionEdge-Setup-v9.0.0.exe";
+ byte[] content=System.Text.Encoding.UTF8.GetBytes("installer");string digest="sha256:"+Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(content)).ToLowerInvariant();
+ Check(Updater.Trusted(repo,file,digest));
+ foreach(var bad in new[]{file.Replace("https","http"),file.Replace("github.com","github.com.evil.fr"),file.Replace("Blazzert77","autre"),file.Replace("//github.com","//github.com@evil.fr"),file.Replace(".exe",".apk"),file.Replace("/download/v9.0.0/","/download/../../../../autre/x/releases/download/v9/")})Check(!Updater.Trusted(repo,bad,digest),bad);
+ Check(!Updater.Trusted(repo,file,"")&&!Updater.Trusted(repo,file,"sha256:zz"));
+ string Release(string assets)=>$"{{\"tag_name\":\"v9.0.0\",\"html_url\":\"https://github.com/{repo}\",\"assets\":[{assets}]}}";
+ string asset=$"{{\"name\":\"x\",\"browser_download_url\":\"{file}\",\"digest\":\"{digest}\"}}";
+ UpdateState Ask(string assets)=>UpdateChecker.CheckGitHub(repo,Engine.CurrentVersion,default,new Fake(_=>System.Text.Encoding.UTF8.GetBytes(Release(assets)))).GetAwaiter().GetResult();
+ Check(!Ask("").Available,"not announced before its file is there");var update=Ask(asset);Check(update.Available&&update.LatestVersion=="9.0.0"&&update.File==file);
+ int last=0;string saved=Updater.Download(update,repo,p=>last=p,default,new Fake(_=>content)).GetAwaiter().GetResult();Check(File.ReadAllBytes(saved).SequenceEqual(content)&&last==100);
+ try{Updater.Download(update,repo,_=>{},default,new Fake(_=>System.Text.Encoding.UTF8.GetBytes("tampered"))).GetAwaiter().GetResult();Check(false,"tampered file accepted");}catch(InvalidOperationException){}
+ Check(!Directory.EnumerateFiles(Updater.Folder).Any(),"nothing left to run");Updater.Clean();Check(!Directory.Exists(Updater.Folder));
+ try{engine.InstallUpdate();Check(false);}catch(InvalidOperationException){}
+});
 Console.WriteLine($"{passed} passed, {failed} failed");return failed==0?0:1;
+
+sealed class Fake(Func<HttpRequestMessage,byte[]> answer):HttpMessageHandler
+{
+    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request,CancellationToken cancel)=>Task.FromResult(new HttpResponseMessage(System.Net.HttpStatusCode.OK){Content=new ByteArrayContent(answer(request))});
+}

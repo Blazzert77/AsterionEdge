@@ -127,3 +127,4 @@ html[data-animations=off] .blink,html[data-animations=off] .glow{animation:none}
 #stage .c-sw.bad{color:#fff;background:#8e1f2b;border-color:var(--ko,#FF4D5E)}
 .c-sys .r.travel em{color:var(--accent)}.c-lamps .travel{color:var(--accent);border-color:var(--accent)}
 [data-fit=wide] .short .c-pow{gap:6px}[data-fit=wide] .short .c-pow .hd{height:24px}[data-fit=wide] .short .c-pt{flex-direction:column;gap:0}[data-fit=wide] .short .c-pt svg{display:none}#stage[data-fit=wide] .short .c-pow .c-sw{height:40px}[data-fit=wide] .short .c-col{gap:5px}#stage[data-fit=wide] .short .c-pow .c-b.s{height:40px!important}[data-fit=wide] .short .c-rd{gap:3px}
+.c-lkv{display:flex;flex-direction:column;align-items:flex-end;gap:2px;flex-shrink:0}.c-ver{font-size:15px;color:var(--mut)}#stage .c-up{height:48px;padding:0 18px;flex-shrink:0;font-size:17px;font-weight:700;color:#02140b;background:var(--ok);border:0;border-radius:var(--radius)}

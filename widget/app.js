@@ -1,7 +1,7 @@
 'use strict';
 (() => {
   const $=id=>document.getElementById(id);
-  const VERSION='0.4.1';
+  const VERSION='0.4.2';
   const DEV='';
   const pages={Home:['COCKPIT','⌂'],Combat:['COMBAT','◎'],Systems:['SYSTÈMES','⚙'],FPS:['À PIED','♙'],Settings:['RÉGLAGES','≡'],Bindings:['COMMANDES','≡'],Indicators:['VOYANTS','◉']};
   const actionLabels={
@@ -81,7 +81,7 @@
     const socket=new WebSocket(tablet?`ws://${location.host}/events`:`ws://127.0.0.1:${port}/events`);ws=socket;
     socket.onopen=()=>lastMessage=Date.now();
     socket.onmessage=e=>{if(socket!==ws)return;lastMessage=Date.now();let msg;try{msg=JSON.parse(e.data);}catch{return;}
-      if(msg.type==='state'&&Number(msg.state?.protocol)>=2){const first=!connected;connected=true;backoff=800;state=msg.state;applyAppearance();if(first){clearInterval(ping);ping=setInterval(()=>{if(Date.now()-lastMessage>12000){ws.close();return;}raw({type:'ping'});},4000);toast('Companion connecté automatiquement.');}
+      if(msg.type==='state'&&Number(msg.state?.protocol)>=2){if(follow(msg.state.update?.current))return;const first=!connected;connected=true;backoff=800;state=msg.state;applyAppearance();if(first){clearInterval(ping);ping=setInterval(()=>{if(Date.now()-lastMessage>12000){ws.close();return;}raw({type:'ping'});},4000);toast('Companion connecté automatiquement.');}
         
         lastContext=state.context;if(!availablePages().includes(page))page='Home';update();
       } else if(msg.type==='challenge'&&tablet){raw({type:'auth',key:tablet.id,proof:tablet.proof(String(msg.nonce)),name:tablet.name});
@@ -112,6 +112,8 @@
   function update(){
     applyAppearance();document.body.classList.toggle('game-running',!!state.running);$('connection').textContent='CONNECTÉ';$('game').textContent=state.running?'EN COURS':'ARRÊTÉ';$('branchBuild').textContent=state.running?`${state.branch} ${shortBuild(state.build)}`:'—';$('logState').textContent=state.logFound?'TROUVÉ':'ABSENT';$('footerStatus').textContent=state.running?`${state.branch} · ${state.build} · ${state.shard||'shard en attente'}`:'STAR CITIZEN ARRÊTÉ';cockpit?.state(state,true);render();
   }
+  // After an update, the page loads the files of the new Companion. One try per version: window.name survives a reload.
+  function follow(current){const mark='asterion '+current;if(!current||current===VERSION||DEV||window.name===mark)return false;window.name=mark;location.reload();return true;}
   const shortBuild=v=>!v||v==='Unavailable'?'—':String(v).split('-')[0].slice(0,14);
   function render(){const main=page==='Home';if($('cockpit').hidden!==main){$('cockpit').hidden=main;cockpit?.show(main);}if(main){renderKey='';return;}if(['Settings','Bindings','Indicators'].includes(page)&&renderKey&&$('content').childElementCount&&document.activeElement?.matches('input,select')){updateHeader();return;}const key=JSON.stringify([page,connected,state?.running,state?.context,state?.actions,state?.indicators,state?.feed,state?.location,state?.shard,state?.build,state?.ship,state?.appearance,state?.update,state?.economy]);if(key===renderKey)return;if(hold){renderDeferred=true;updateHeader();return;}renderDeferred=false;renderKey=key;cancelHold();nav();updateHeader();const c=$('content');c.replaceChildren();if(page==='Combat')groupPage(c,'COMBAT & CIBLAGE','Les commandes utiles au combat, regroupées sans doublons.',combatGroups);else if(page==='Systems')groupPage(c,'SYSTÈMES DU VAISSEAU','Pilotage avancé, énergie, boucliers et systèmes secondaires.',systemGroups);else if(page==='Bindings')bindingsPage(c);else if(page==='Indicators')indicatorsPage(c);else settings(c);}
   function pageHead(title,sub,context=true){const h=document.createElement('div');h.className='page-head';const left=document.createElement('div');left.innerHTML=`<div class="kicker">ASTERION / ${ctxLabel(state?.context)}</div><h1>${title}</h1><p>${sub}</p>`;h.append(left);if(false){const s=document.createElement('div');s.className='context-switch';for(const [id,label] of [['AUTO','AUTO'],['ON_FOOT','À PIED'],['FLIGHT','VOL']]){const b=document.createElement('button');b.textContent=label;b.className=contextSelected(id)?'selected':'';b.onclick=()=>send('context',id).catch(e=>toast(e.message));s.append(b);}h.append(s);}const back=document.createElement('button');back.className='back-button';back.textContent='RETOUR COCKPIT';back.onclick=()=>{page='Home';renderKey='';render();};h.append(back);return h;}

@@ -237,12 +237,16 @@ const w=el('div','c-warn');on(()=>{const e=air();cls(w,'c-warn'+(e.level?' '+e.l
   }
   // Short message in the top band: never over a button, a tap closes it.
   let note=null;function notify(message,level,ms,tap){note={message,level,until:Date.now()+ms,tap};}
-  let keysTold=false,keysOpen=false;
+  let keysTold=false,updateOpen=false,keysOpen=false;
   function watchKeys(){if(keysTold||state?.simulation||!d.body&&!d.ship||!state?.keys?.ready||!state.keys.missing)return;keysTold=true;notify('DERNIÈRE ÉTAPE : CHARGER LES TOUCHES · APPUIE ICI','bad',20000,()=>{keysOpen=true;refresh();});}
   function keysBox(parent){const box=el('div','c-alert keys');box.setAttribute('role','dialog');const tx=el('div','tx'),o=el('ol');
     for(const t of ['Dans le jeu : Options > Keybindings > Advanced Controls Customization > Control Profiles','Choisis « Asterion », coche le clavier, puis charge. À refaire quand Asterion a ajouté des touches'])o.append(el('li','',t));
     add(tx,el('b','','Profil de touches à charger dans le jeu'),o,el('span','dt','Tes touches actuelles sont gardées dedans, et une copie est sauvegardée. Si « Asterion » n’est pas dans la liste, relance le jeu.'));
     const c=el('button','c-act p','COMPRIS');c.onclick=()=>{keysOpen=false;refresh();};add(box,tx,c);on(()=>hide(box,!keysOpen));parent.append(box);}
+  function updateBox(parent){const box=el('div','c-alert keys');box.setAttribute('role','dialog');const tx=el('div','tx'),h=el('b'),t=el('span','dt');add(tx,h,t);
+    const go=el('button','c-act p','METTRE À JOUR'),later=el('button','c-act','PLUS TARD');go.onclick=()=>link.send('installUpdate').catch(e=>toast(e.message));later.onclick=()=>{updateOpen=false;refresh();};add(box,tx,go,later);
+    on(()=>{const u=state?.update||{};if(!u.available&&!u.step)updateOpen=false;hide(box,!updateOpen);text(h,u.step==='download'?'Téléchargement : '+u.percent+' %':u.step==='install'?'Installation…':'Asterion '+(u.latest||'')+' est disponible');
+      text(t,u.step?'Le cockpit va se couper un instant, puis revenir tout seul.':u.error?u.error:'Tu as la '+(u.current||'')+'. Asterion télécharge la nouvelle version, l’installe et redémarre. Tes réglages sont gardés.');hide(go,!!u.step);hide(later,!!u.step);});parent.append(box);}
   function alertBox(parent){
     let sig='';on(()=>{
       const a=(d.alerts||[]).find(x=>page!=='combat'||x.kind==='body');const k=a?(a.kind==='missile'?nav():'')+a.id+a.title+a.detail.replace(/\d+/g,''):'';
@@ -273,7 +277,9 @@ const w=el('div','c-warn');on(()=>{const e=air();cls(w,'c-warn'+(e.level?' '+e.l
     const gameFps=()=>icueFps!=null&&(d.fps==null||icueFps>=d.fps*.8)?Math.round(icueFps):d.fps;
     for(const [k,get] of [['FPS jeu',gameFps],['FPS serveur',()=>d.serverFps],['Ping',()=>d.ping==null?null:d.ping+' ms'+(d.loss>=1?' · '+num(d.loss)+' % perdus':'')]]){const b=el('b');const c=add(el('div','c-info'),el('span','c-k',k),b);add(infos,c);on(()=>{text(b,get()??'—');c.title=d.link==='Live'&&!d.debug?'Active « Game Telemetry Debug Info » dans les options du jeu':'';});}
     const lk=el('div','c-link'),lt=el('span');add(lk,el('i'),lt);on(()=>{const ok=connected&&['Live','Simulation'].includes(d.link);cls(lk,'c-link'+(ok?' on':connected?' wait':''));text(lt,!connected?'COMPANION':d.link==='Live'?(d.officialActions?'JEU':'JEU · LECTURE'):d.link==='Simulation'?'DÉMO':'JEU ?');});
-    const set=el('button','c-tab');set.style.cssText='width:60px;padding:0;display:grid;place-items:center;flex-shrink:0';set.setAttribute('aria-label','Réglages');set.append(ic('set',28));set.onclick=()=>link.open('Settings');add(head,lk,set);
+    const ver=el('span','c-ver');on(()=>{const v=state?.update?.current;text(ver,v?'v'+v:'');});const lkv=add(el('div','c-lkv'),lk,ver);
+    const up=el('button','c-up');up.onclick=()=>{updateOpen=true;refresh();};on(()=>{const u=state?.update;hide(up,!connected||!u?.available);text(up,u?.step==='download'?'MISE À JOUR '+u.percent+' %':u?.step==='install'?'INSTALLATION…':'MISE À JOUR');});
+    const set=el('button','c-tab');set.style.cssText='width:60px;padding:0;display:grid;place-items:center;flex-shrink:0';set.setAttribute('aria-label','Réglages');set.append(ic('set',28));set.onclick=()=>link.open('Settings');add(head,up,lkv,set);
 
     const main=el('main','c-main'),right=el('section','c-panel c-right');
     const tabs=el('div','c-tabs');for(const id of foot?FOOT:data?SHIP:[...SHIP,'pied']){const b=el('button','c-tab'+(id===page?' on':''),NAMES[id]);b.setAttribute('aria-pressed',id===page);b.onclick=()=>choose(id);tabs.append(b);}
@@ -283,7 +289,7 @@ const w=el('div','c-warn');on(()=>{const e=air();cls(w,'c-warn'+(e.level?' '+e.l
     if(bodies[page])right.append(bodies[page]());
     else{const [n,ids]=grid();const g=el('div','c-grid');g.style.gridTemplateColumns=`repeat(${n},minmax(0,1fr))`;for(const id of ids)g.append(tile(id));const b=add(el('div','c-body'),g);
       if(['vol','minage','salvage'].includes(page))b.append(powerPanel());if(['minage','salvage','plus'].includes(page)&&d.ship)right.append(approach());right.append(b);}
-    alertBox(right);keysBox(right);
+    alertBox(right);keysBox(right);updateBox(right);
     add(main,!data?helpPanel():foot?footPanel():shipPanel(),right);
     if(!foot)add(main,add(el('aside','c-rail'),danger('eject','Éjection','eject'),danger('destruct','Auto\ndestruct.','skull')));
     add(root,head,main,el('div','c-toast'));

@@ -53,3 +53,4 @@ html[data-tablet] body{overscroll-behavior:none;-webkit-touch-callout:none;-webk
 [data-fit^=tab] .c-app .c-cell{height:60px;padding:0 8px}[data-fit^=tab] .c-app .c-k{font-size:13px;letter-spacing:.02em}[data-fit^=tab] .c-app b{font-size:19px}
 [data-fit^=tab][data-page=plus] .c-tile .lb{font-size:17px}
 [data-fit^=tab] .c-pow>.c-scroll{flex:1 1 0}[data-fit^=tab] .c-scroll .c-col{flex:1 0 126px}[data-fit^=tab] .c-scroll>.c-cols{gap:12px}[data-fit^=tab] .c-ro{display:flex}[data-fit^=tab] .c-rd{gap:5px;justify-content:flex-start}[data-fit^=tab] .c-ro .c-rd+.c-rd{border-top:0}
+[data-fit~=port] .c-mid{flex:1 1 0;min-width:0;overflow:hidden}[data-fit~=port] .c-mid *{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#stage[data-fit~=port] .c-up{padding:0 12px;font-size:15px}[data-fit~=port] .c-head{column-gap:14px}

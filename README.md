@@ -30,9 +30,9 @@ Le détail est dans le **[guide d’installation et d’utilisation](docs/setup.
 ## Bon à savoir
 
 - Chaque commande vient d’un appui de ta part : aucune automatisation, aucun fichier du jeu modifié.
-- Tout reste sur ton PC et sur tes appareils du même Wi-Fi.
+- Tes données restent sur ton PC et sur tes appareils du même Wi-Fi. Asterion contacte seulement GitHub, pour savoir si une nouvelle version existe.
 - Ce que le jeu n’envoie pas n’est pas affiché : qualité des rochers, puissance du laser de minage, dégâts pièce par pièce.
 
-[Notes de la version 0.4.1](docs/release-0.4.1.md) · [Historique](CHANGELOG.md) · [Développement](docs/development.md)
+[Notes de la version 0.4.2](docs/release-0.4.2.md) · [Historique](CHANGELOG.md) · [Développement](docs/development.md)
 
 > Projet de fan indépendant et gratuit, ni approuvé ni soutenu par RSI ou Cloud Imperium Games. Voir [NOTICE](NOTICE.md).

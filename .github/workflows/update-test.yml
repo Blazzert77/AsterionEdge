@@ -1,0 +1,40 @@
+name: Try the update on Windows
+
+# Installs a build that believes it is 0.4.0, then updates it the way a player does.
+on:
+  push:
+    branches: ['feature/**']
+
+permissions:
+  contents: read
+
+jobs:
+  update:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Inno Setup
+        shell: pwsh
+        run: choco install innosetup -y --no-progress
+      - name: Build this version
+        shell: pwsh
+        run: |
+          ./scripts/build.ps1 -Installer
+          New-Item -ItemType Directory -Force new | Out-Null
+          Copy-Item release/AsterionEdge-Setup-*.exe new/
+          Remove-Item release/AsterionEdge-Setup-*.exe
+      - name: Build the same one, believing it is 0.4.0
+        shell: pwsh
+        run: |
+          $engine = 'companion/Asterion.Companion/Engine.cs'
+          (Get-Content $engine -Raw) -replace 'CurrentVersion = "[^"]+"', 'CurrentVersion = "0.4.0"' | Set-Content $engine -NoNewline
+          ./scripts/build.ps1 -Installer
+      - name: Update
+        shell: pwsh
+        run: ./scripts/try-update.ps1

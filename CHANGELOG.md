@@ -1,3 +1,7 @@
+# 0.4.2 — Mise à jour en un bouton
+
+Version affichée, bouton de mise à jour, widget qui suit la version installée. Voir [les notes](docs/release-0.4.2.md).
+
 # 0.4.1 — Puissance et voyage quantum
 
 Bandeau Puissance défilant avec radar, quantum, survie et générateur. Plus de fausse alerte moteurs en voyage quantum. Voir [les notes](docs/release-0.4.1.md).

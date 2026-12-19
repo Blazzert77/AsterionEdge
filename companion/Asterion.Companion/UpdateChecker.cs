@@ -4,17 +4,17 @@ using System.Text.Json;
 
 namespace Asterion.Companion;
 
-public record UpdateState(bool Checked, bool Available, string CurrentVersion, string LatestVersion, string Url, string Error = "");
+public record UpdateState(bool Checked, bool Available, string CurrentVersion, string LatestVersion, string Url, string Error = "",string File = "",string Digest = "");
 
 public static class UpdateChecker
 {
-    public static async Task<UpdateState> CheckGitHub(string repository, string currentVersion, CancellationToken cancel)
+    public static async Task<UpdateState> CheckGitHub(string repository, string currentVersion, CancellationToken cancel, HttpMessageHandler? handler=null)
     {
         if(string.IsNullOrWhiteSpace(repository) || !repository.Contains('/'))
             return new(false,false,currentVersion,"","","Dépôt de mise à jour invalide");
         try
         {
-            using var http=new HttpClient { Timeout=TimeSpan.FromSeconds(6) };
+            using var http=handler==null?new HttpClient():new HttpClient(handler);http.Timeout=TimeSpan.FromSeconds(10);
             http.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("AsterionEdge", currentVersion));
             http.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/vnd.github+json"));
             using var response=await http.GetAsync($"https://api.github.com/repos/{repository}/releases/latest",cancel);
@@ -25,8 +25,15 @@ public static class UpdateChecker
             string tag=doc.RootElement.TryGetProperty("tag_name",out var t)?t.GetString()??"":"";
             string url=doc.RootElement.TryGetProperty("html_url",out var u)?u.GetString()??"":"";
             string latest=tag.Trim().TrimStart('v','V');
-            bool available=IsNewer(latest,currentVersion);
-            return new(true,available,currentVersion,latest,url,"");
+            string file="",digest="";
+            if(doc.RootElement.TryGetProperty("assets",out var assets)&&assets.ValueKind==JsonValueKind.Array)foreach(var a in assets.EnumerateArray())
+            {
+                string Text(string name)=>a.TryGetProperty(name,out var v)&&v.ValueKind==JsonValueKind.String?v.GetString()??"":"";
+                if(Updater.Trusted(repository,Text("browser_download_url"),Text("digest"))){file=Text("browser_download_url");digest=Text("digest");}
+            }
+            // A release just published has no installer for a few minutes: it is announced once its file is there.
+            bool available=IsNewer(latest,currentVersion)&&file!="";
+            return new(true,available,currentVersion,latest,url,"",file,digest);
         }
         catch(OperationCanceledException) when(cancel.IsCancellationRequested) { throw; }
         catch(Exception e) when(e is HttpRequestException or TaskCanceledException or JsonException)

@@ -19,7 +19,7 @@ Sur Android, le moteur d’affichage (Android System WebView) doit être à jour
 - Coupé par défaut. Seuls les appareils qui ont scanné un QR code de ton PC peuvent se connecter, et seulement depuis ton réseau.
 - Le QR code est une clé : ne le partage pas. Il expire au bout de 15 minutes s’il n’est pas utilisé. « Retirer » coupe une tablette.
 - La clé ne circule jamais sur le réseau, mais l’affichage passe en clair sur ton Wi-Fi, comme beaucoup d’appareils de la maison. Utilise un Wi-Fi protégé par mot de passe.
-- Rien n’est envoyé sur Internet.
+- Tes données ne partent pas sur Internet.
 
 ## Fabriquer l’application Android
 `tablet/android/build.sh <clé.jks> <fichier du mot de passe> <sortie.apk>`. La clé de signature ne doit jamais être publiée.

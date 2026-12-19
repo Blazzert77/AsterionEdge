@@ -17,7 +17,7 @@ public sealed class MainForm : Form
     public MainForm(Engine e,bool simulate,bool background,bool portableMode)
     {
         engine=e;api=new(e);portable=portableMode;
-        Text="ASTERION / EDGE — Companion 0.4";Size=new(840,720);MinimumSize=new(800,650);
+        Text="Asterion Edge "+Engine.CurrentVersion;engine.CanInstall=!portableMode;Size=new(840,720);MinimumSize=new(800,650);
         BackColor=Color.FromArgb(15,23,29);ForeColor=Color.FromArgb(223,233,239);Font=new("Segoe UI",10);
 
         var menu=new ContextMenuStrip();
@@ -27,7 +27,8 @@ public sealed class MainForm : Form
         menu.Items.Add("Ouvrir les logs",null,(_,_)=>Open(Config.DataDir));
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add("Quitter",null,(_,_)=>{exitRequested=true;Close();});
-        tray=new NotifyIcon(){Text="Asterion Edge Companion",Icon=SystemIcons.Application,ContextMenuStrip=menu,Visible=true};
+        var updateItem=new ToolStripMenuItem("Mettre à jour"){Visible=false};updateItem.Click+=(_,_)=>RunUpdate();menu.Items.Insert(0,updateItem);
+        tray=new NotifyIcon(){Text="Asterion Edge "+Engine.CurrentVersion,Icon=SystemIcons.Application,ContextMenuStrip=menu,Visible=true};
         tray.DoubleClick+=(_,_)=>ShowFromTray();
 
         var body=new FlowLayoutPanel(){Dock=DockStyle.Fill,FlowDirection=FlowDirection.TopDown,WrapContents=false,AutoScroll=true,Padding=new(16)};
@@ -56,7 +57,18 @@ public sealed class MainForm : Form
         AddButtons(body,("Missile",()=>e.Simulate("MISSILE")),("Attaque",()=>e.Simulate("ATTACK")),("Composant en défaut",()=>e.Simulate("DAMAGE")),("Voyage quantum",()=>e.Simulate("QUANTUM")));
         body.Controls.Add(message);
 
-        timer.Tick+=(_,_)=>RefreshStatus();
+        var versionRow=new FlowLayoutPanel(){AutoSize=true};var versionLabel=new Label(){AutoSize=true,Padding=new(0,10,10,0)};
+        var updateButton=new Button(){AutoSize=true,Height=36,FlatStyle=FlatStyle.Flat,Padding=new(6)};updateButton.Click+=(_,_)=>{if(engine.Update.Available)RunUpdate();else engine.CheckUpdateNow();};
+        versionRow.Controls.Add(versionLabel);versionRow.Controls.Add(updateButton);body.Controls.Add(versionRow);body.Controls.SetChildIndex(versionRow,0);
+        string told="";
+        void ShowVersion()
+        {
+            var u=engine.Update;versionLabel.Text=$"Version {Engine.CurrentVersion}"+(u.Available?$" · la {u.LatestVersion} est disponible":u.Checked&&u.Error==""?" · à jour":"");
+            updateButton.Text=u.Available?$"Mettre à jour vers {u.LatestVersion}":"Rechercher une mise à jour";updateItem.Visible=u.Available;updateItem.Text=$"Mettre à jour vers {u.LatestVersion}";
+            if(u.Available&&told!=u.LatestVersion){told=u.LatestVersion;tray.ShowBalloonTip(4000,"Asterion Edge",$"La version {u.LatestVersion} est disponible. Touche « Mise à jour » sur le cockpit.",ToolTipIcon.Info);}
+        }
+        ShowVersion();engine.CloseForUpdate+=()=>{try{BeginInvoke(()=>{exitRequested=true;Close();});}catch(InvalidOperationException){}};
+        timer.Tick+=(_,_)=>{RefreshStatus();ShowVersion();};
         Shown+=async(_,_)=>{
             try
             {
@@ -84,6 +96,7 @@ public sealed class MainForm : Form
             tray.ShowBalloonTip(1200,"Asterion Edge","Asterion reste actif en arrière-plan et se connectera automatiquement au XENEON EDGE.",ToolTipIcon.Info);
         }
     }
+    void RunUpdate(){try{engine.InstallUpdate();}catch(Exception e) when(e is InvalidOperationException or System.ComponentModel.Win32Exception){MessageBox.Show(e.Message,"Asterion Edge");}}
     void HideToTray(){Hide();ShowInTaskbar=false;}
     void ShowFromTray(){ShowInTaskbar=true;Show();WindowState=FormWindowState.Normal;Activate();RefreshStatus();}
 

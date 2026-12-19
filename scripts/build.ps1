@@ -28,9 +28,9 @@ try {
     if($LASTEXITCODE -ne 0){throw 'Publish failed'}
 
     New-Item -ItemType Directory -Force -Path release | Out-Null
-    Copy-Item 'tablet/dist/asterion-edge-tablette.apk' 'release/AsterionEdge-tablette-Android-v0.4.1.apk' -Force
+    Copy-Item 'tablet/dist/asterion-edge-tablette.apk' 'release/AsterionEdge-tablette-Android-v0.4.2.apk' -Force
 
-    $widgetOut=Join-Path $projectRoot 'asterion-star-citizen-cockpit-v0.4.1.icuewidget'
+    $widgetOut=Join-Path $projectRoot 'asterion-star-citizen-cockpit-v0.4.2.icuewidget'
     if(Get-Command icuewidget -ErrorAction SilentlyContinue){
         icuewidget validate widget
         if($LASTEXITCODE -ne 0){throw 'Widget validation failed'}
