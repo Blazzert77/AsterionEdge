@@ -250,7 +250,7 @@ const w=el('div','c-warn');on(()=>{const e=air();cls(w,'c-warn'+(e.level?' '+e.l
   function alertBox(parent){
     let sig='';on(()=>{
       const a=(d.alerts||[]).find(x=>page!=='combat'||x.kind==='body');const k=a?(a.kind==='missile'?nav():'')+a.id+a.title+a.detail.replace(/\d+/g,''):'';
-      const old=parent.querySelector(':scope > .c-alert');if(k===sig){if(a&&old){const s=old.querySelector('.dt');if(s)text(s,a.detail);}return;}
+      const old=parent.querySelector(':scope > .c-alert:not(.keys)');if(k===sig){if(a&&old){const s=old.querySelector('.dt');if(s)text(s,a.detail);}return;}
       sig=k;extra=[];const from=live.length;old?.remove();if(!a)return;
       const box=el('div','c-alert '+a.kind);box.setAttribute('role','alert');const tx=el('div','tx');add(tx,el('b','blink',a.title));
       const go=(label,fn,p)=>{const b=el('button','c-act'+(p?' p':''),label);b.onclick=fn;return b;};
