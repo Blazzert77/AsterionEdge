@@ -33,7 +33,7 @@ public static class CockpitView
                 altitude=v.Altitude is {} alt?(double?)F(alt,0):null,radar=F(v.RadarAltitude,0),climb=F(v.VerticalSpeed,0),cls=v.ClassName,group=w?.Group,heading=F(v.Heading,0),g=v.GForce==null?(double?)null:F(v.GForce.Current),
                 hydrogen=v.HasFlight?R(v.Hydrogen):null,quantumFuel=R(v.QuantumFuel),boost=R(v.Boost),boostCritical=v.BoostCritical,
                 health=R(v.Health),faces=v.ShieldFaces.Select(x=>R(x)??0).ToArray(),shield=R(v.ShieldLevel),
-                lamps=v.Lamps==null?null:Lamps.Ids.ToDictionary(id=>id,id=>v.Lamps[id] switch{Lamp.Unknown=>"unknown",Lamp.Off=>"off",Lamp.Nominal=>"ok",Lamp.MinorFlashing or Lamp.MinorOn=>"minor",_=>"major"}),
+                lamps=v.Lamps==null?null:Lamps.Ids.ToDictionary(id=>id,id=>Lamps.Severity(v.Lamps[id])>0&&CockpitLogic.NormalInTravel(v,id)?"travel":v.Lamps[id] switch{Lamp.Unknown=>"unknown",Lamp.Off=>"off",Lamp.Nominal=>"ok",Lamp.MinorFlashing or Lamp.MinorOn=>"minor",_=>"major"}),
                 notes=v.Lamps==null?null:new[]{"pwr","wpn","thr","shld","cool","radr","qdrv"}.ToDictionary(id=>id,id=>CockpitLogic.Explain(v,w,id,a?.Armistice==true)),
                 weapons=w?.Items.Select(x=>new{x.Name,state=x.Ready?"ready":x.Powered?"blocked":"off"}).ToArray(),decoys=w?.Decoys,noises=w?.Noises,
                 quantum=v.Quantum==null?null:new{state=v.Quantum.State.ToString(),spool=R(v.Quantum.Spool),calibration=R(v.Quantum.Calibration),destination=v.Quantum.Destination,eta=v.Quantum.EtaSeconds is {} eta?(double?)F(eta,0):null,meters=v.Quantum.RemainingMeters}

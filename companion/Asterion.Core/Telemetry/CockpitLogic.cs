@@ -14,9 +14,14 @@ public sealed class CockpitLogic(Func<long>? clock=null)
     public static string FaceName(int index,int count)=>count switch{1=>"",2=>index==0?" AVANT":" ARRIÈRE",4=>new[]{" AVANT"," ARRIÈRE"," GAUCHE"," DROIT"}[index],_=>" "+(index+1)};
     public void Reset(){since.Clear();dismissed.Clear();armed.Clear();usual.Clear();vehicle="";combat=false;previous=null;downed=false;combatUntil=hitUntil=0;Alerts=[];}
     /// <summary>Why a lamp may be lit, using only what the game sends. Empty when it does not say.</summary>
+    /// <summary>During a quantum travel the game lights these lamps although nothing is broken: the jump takes over the engines, and NAV mode cuts shields and weapons.</summary>
+    public static bool NormalInTravel(Vehicle v,string lamp)=>v.Quantum?.State==QuantumState.Traveling&&InTravel(lamp);
+    static bool InTravel(string lamp)=>lamp is "thr" or "qdrv" or "wpn" or "shld";
+    long travelUntil;
     public static string Explain(Vehicle v,Weapons? w,string lamp,bool armistice)
     {
         if(v.Lamps==null||Lamps.Severity(v.Lamps[lamp])==0)return "";
+        if(NormalInTravel(v,lamp))return "Normal pendant le voyage quantum";
         if(lamp=="wpn"&&v.Power?.Weapons==false)return "Alimentation coupée";
         if(lamp=="wpn"&&v.Mode==MasterMode.Nav)return "Mode NAV : repasse en SCM";
         if(lamp=="wpn"&&w is {Items.Count:>0})
@@ -46,7 +51,7 @@ public sealed class CockpitLogic(Func<long>? clock=null)
         void Raise(bool cause,string id,string kind,int severity,string title,string detail,int ms=0){if(Lasting(id,cause,ms)&&!dismissed.Contains(id))found.Add(new(id,kind,severity,title,detail));}
         var v=f.Vehicle;var a=f.Actor;long t=now();
         string current=v==null?"":v.ClassName+"|"+v.Name;
-        if(current!=vehicle){vehicle=current;armed.Clear();usual.Clear();since.Clear();dismissed.Clear();hitUntil=0;}
+        if(current!=vehicle){vehicle=current;travelUntil=0;armed.Clear();usual.Clear();since.Clear();dismissed.Clear();hitUntil=0;}
         if(v!=null)
         {
             var l=v.Lamps;int misl=l==null?0:Lamps.Severity(l["misl"]);
@@ -62,8 +67,11 @@ public sealed class CockpitLogic(Func<long>? clock=null)
             if(l!=null&&Lamps.Severity(l["hit"])>0)hitUntil=t+6000;
             bool hit=t<hitUntil;
             Raise(hit||down!="","attack","attack",2,down==""?"TU PRENDS DES TIRS":down.Contains(',')?"BOUCLIERS TOMBÉS":"BOUCLIER"+down+" TOMBÉ",hit?"Tu combats ou tu fuis ?":"");
+            // Systems need a few seconds to come back after the exit.
+            if(v.Quantum?.State==QuantumState.Traveling)travelUntil=t+6000;
             if(l!=null)foreach(var (lamp,name) in Systems)
             {
+                if(t<travelUntil&&InTravel(lamp)){Raise(false,"sys-"+lamp,"system",1,"","");continue;}
                 int s=Lamps.Severity(l[lamp]);
                 // A lamp lit at boarding or on the pad (one generator off, guns locked…) is shown in the list, without an alarm.
                 if(v.Landed||!usual.TryGetValue(lamp,out int before))usual[lamp]=before=s;else if(s<before)usual[lamp]=before=s;

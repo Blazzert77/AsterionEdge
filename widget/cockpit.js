@@ -155,6 +155,10 @@ const w=el('div','c-warn');on(()=>{const e=air();cls(w,'c-warn'+(e.level?' '+e.l
   const gap=()=>{const g=el('div','c-b s');g.style.visibility='hidden';return g;};
   // Real on/off state of a group, as the game sends it; a tap switches it. Pip counts are not sent by the game, so none is shown.
   function onoff(id,label){const b=small(id,'','c-sw');b.setAttribute('aria-label',label+' : allumer ou éteindre');on(()=>{const v=d.states?.[id];text(b,v==null?'—':v?'ALLUMÉ':'ÉTEINT');b.classList.toggle('on',v===true);b.classList.toggle('off',v===false);});return b;}
+  const RO={Radar:['ping','radr','radr'],Quantum:['map','qdrv',null],Survie:['heal',null,'life'],'Générat.':['pwr','pwr','pwr']};
+  function readout(label){const [icon,lamp,pow]=RO[label],v=el('div','c-sw'),box=el('div','c-rd');box.dataset.readout=label;
+    on(()=>{const x=sysState(lamp,pow);cls(v,'c-sw '+({ok:'lit',lit:'lit',travel:'lit',minor:'off',major:'bad',off:'off'}[x]||''));text(v,{ok:label==='Quantum'?'OK':'ALLUMÉ',travel:'ACTIF',lit:'ALLUMÉ',minor:'ALERTE',major:'PANNE',off:'ÉTEINT'}[x]||'—');});
+    return add(box,add(el('div','c-pt'),ic(icon,34),el('span','',label)),v);}
   function powerPanel(){
     const strip=fitted!=='wide';
     const p=el('div','c-pow'),row=el('div','c-cols');
@@ -163,14 +167,16 @@ const w=el('div','c-warn');on(()=>{const e=air();cls(w,'c-warn'+(e.level?' '+e.l
       let top;if(cool){top=el('div','c-sw');on(()=>{const v=d.states?.coolers;text(top,v==null?'—':v?'ALLUMÉ':'ÉTEINT');top.classList.toggle('lit',v===true);top.classList.toggle('off',v===false);});}else top=onoff(id,label);
       row.append(add(el('div','c-col'),add(el('div','c-pt'),ic(icon,34),el('span','',label)),top,...(strip?[add(el('div','c-pm'),minus,plus)]:[plus,minus]),cool?gap():small(id+'Max','MAX','c-b s')));
     }
-    return add(p,add(el('div','hd'),el('span','c-h','Puissance')),row,small('balance','ÉQUILIBRER','c-b s'));
+    // Equipment without a game command: its state only, two per column. Radar and quantum come first so that they show without scrolling.
+    for(const pair of [['Radar','Quantum'],['Survie','Générat.'],])row.append(add(el('div','c-col c-ro'),...pair.map(readout)));
+    return add(p,add(el('div','hd'),el('span','c-h','Puissance')),add(el('div','c-scroll'),row),small('balance','ÉQUILIBRER','c-b s'));
   }
-  const WORD={ok:'OK',minor:'À VÉRIFIER',major:'CRITIQUE',off:'ÉTEINT',unknown:'—',lit:'ALLUMÉ'};
+  const WORD={ok:'OK',minor:'À VÉRIFIER',major:'CRITIQUE',off:'ÉTEINT',unknown:'—',lit:'ALLUMÉ',travel:'EN VOYAGE'};
   function sysState(lamp,pow){const on_=pow?d.powered?.[pow]:null;let v=lamp?d.ship?.lamps?.[lamp]||'unknown':on_==null?'unknown':on_?'lit':'off';return on_===false&&v!=='major'?'off':v;}
   function sysRow(label,icon,lamp,pow,sw){
     const r=el('div','r'),e=el('em'),n=el('small');add(r,ic(icon,28),add(el('div','nm'),el('span','',label),n),e);
     if(sw&&page==='composants'){const b=small(sw,'','c-b s sw');r.append(b);on(()=>{const v=d.states?.[sw];hide(b,v==null);text(b,v?'COUPER':'ALLUMER');b.setAttribute('aria-label',(v?'Couper : ':'Allumer : ')+label);});}
-    on(()=>{let v=sysState(lamp,pow);if(sw&&d.states?.[sw]===false&&v!=='major')v='off';const note=lamp&&(v==='minor'||v==='major')?d.ship?.notes?.[lamp]:v==='off'&&!sw?'S’allume sur les écrans du vaisseau, dans le jeu':'';cls(r,'r '+v);text(e,WORD[v]);text(n,note||'');hide(n,!note);});return r;}
+    on(()=>{let v=sysState(lamp,pow);if(sw&&d.states?.[sw]===false&&v!=='major')v='off';const note=lamp&&(v==='minor'||v==='major'||v==='travel')?d.ship?.notes?.[lamp]:v==='off'&&!sw?'S’allume sur les écrans du vaisseau, dans le jeu':'';cls(r,'r '+v);text(e,WORD[v]);text(n,note||'');hide(n,!note);});return r;}
   const SYS=[['Générateur','pwr','pwr','pwr'],['Boucliers','sh','shld',null,'shields'],['Armes','weap','wpn',null,'weapons'],['Moteurs','eng','thr',null,'engines'],['Refroidissement','cool','cool','cool'],['Radar','ping','radr','radr'],['Moteur quantum','map','qdrv',null],['Survie','heal',null,'life']];
   function gunTitle(){const h=el('div','c-h');on(()=>text(h,'Mes armes'+(d.ship?.group?' · '+d.ship.group:'')));return h;}
   // The game sends each weapon's model, not where it is mounted: identical ones are counted together.

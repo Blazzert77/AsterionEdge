@@ -122,3 +122,7 @@ html[data-animations=off] .blink,html[data-animations=off] .glow{animation:none}
 #stage .c-alert.keys b{color:var(--accent)}#stage .c-alert.keys .c-act{color:#02131B;background:var(--accent);border-color:var(--accent)}
 .c-infos{display:contents}.c-tile .progress.load{height:14px;background:var(--ok);transition:none}#stage .c-tile.loading{border-color:var(--ok)}.c-tile{touch-action:none}
 .c-app .c-cell{height:64px}.c-app+.c-body .c-tile .top{gap:5px}
+.c-pow{width:472px}.c-scroll{flex:1 1 0;min-height:0;min-width:0;display:flex;overflow-x:auto;overflow-y:hidden;touch-action:pan-x;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--accent) var(--line);padding-bottom:8px}
+.c-scroll>.c-cols{display:flex;gap:8px;flex:1 0 auto}.c-scroll .c-col{flex:1 0 80px}.c-rd{flex:1 1 0;display:flex;flex-direction:column;justify-content:center;gap:7px;min-height:0}.c-ro .c-rd+.c-rd{border-top:1px solid var(--ln2)}
+#stage .c-sw.bad{color:#fff;background:#8e1f2b;border-color:var(--ko,#FF4D5E)}
+.c-sys .r.travel em{color:var(--accent)}.c-lamps .travel{color:var(--accent);border-color:var(--accent)}

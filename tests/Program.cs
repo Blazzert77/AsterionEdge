@@ -96,6 +96,13 @@ Test("Every button of the cockpit has a key",()=>{
  string root=Path.GetDirectoryName(args[0])!,js=File.ReadAllText(Path.Combine(root,"..","widget","cockpit.js"));string grids=js[js.IndexOf("const GRIDS=")..js.IndexOf("const NAMES=")];
  var ids=System.Text.RegularExpressions.Regex.Matches(grids,"'(\\w+)'").Select(m=>m.Groups[1].Value).Concat(["salvageleft","salvageright","salvagesizeUp","salvagesizeDown","panic","attacker","hostile","weaponsUp","weaponsDown","weaponsMax","enginesUp","enginesDown","enginesMax","shieldsUp","shieldsDown","shieldsMax","coolersUp","coolersDown","balance","weapons","engines","shields","eject","destruct","starmap","camera","autoland","vtol","transform"]).Distinct().ToArray();Assert(ids.Length>55,ids.Length.ToString());
  string defaults=File.ReadAllText(Path.Combine(root,"4.10-default-keyboard.json"));foreach(string id in ids)Assert(defaults.Contains("\"id\": \""+id+"\"")||KeyProfile.Wanted.Contains(id),id);});
+Test("Quantum travel is not an engine failure",()=>{
+ long now=0;var logic=new CockpitLogic(()=>now);Frame F(QuantumState q,Lamp thr){var f=DemoFrames.Make("BOARD_SHIP");var l=f.Vehicle!.Lamps!;l["thr"]=thr;f.Vehicle.Quantum!.State=q;return f;}
+ void Run(QuantumState q,Lamp thr,int ms){for(int i=0;i<ms;i+=500){now+=500;logic.Update(F(q,thr));}}
+ Run(QuantumState.Idle,Lamp.Nominal,3000);Run(QuantumState.Traveling,Lamp.MajorOn,9000);Assert(!logic.Alerts.Any(a=>a.Id=="sys-thr"),"travel");
+ Run(QuantumState.Cooldown,Lamp.MajorOn,3000);Assert(!logic.Alerts.Any(a=>a.Id=="sys-thr"),"exit");
+ Run(QuantumState.Idle,Lamp.Nominal,4000);Run(QuantumState.Idle,Lamp.MajorOn,3000);Assert(logic.Alerts.Any(a=>a.Id=="sys-thr"),"real failure");
+ Assert(System.Text.Json.JsonSerializer.Serialize(CockpitView.Build(F(QuantumState.Traveling,Lamp.MajorOn),"Live","vol",[],0,true)).Contains("\"thr\":\"travel\""));});
 Test("QR code: same modules as a reference encoder",()=>{
  foreach(var (text,size,hash) in new[]{("http://192.168.1.42:32148/#k=01234567.0123456789abcdef0123456789abcdef",37,"48EAA5A66FEF0468391C4222EF9A10B9C3A571BFFD9B144D6EDC2467C3174241"),(new string('a',200),57,"569E7DEF24D97785E23B1D909CD539012A1E04640E86AFF6259A9B3FD276BFE2")}){
   var m=QrCode.Encode(text);Assert(m.GetLength(0)==size);var b=new System.Text.StringBuilder();foreach(bool x in m)b.Append(x?'1':'0');Assert(Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.ASCII.GetBytes(b.ToString())))==hash,b.Length.ToString());}

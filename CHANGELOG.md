@@ -1,3 +1,7 @@
+# 0.4.1 — Puissance et voyage quantum
+
+Bandeau Puissance défilant avec radar, quantum, survie et générateur. Plus de fausse alerte moteurs en voyage quantum. Voir [les notes](docs/release-0.4.1.md).
+
 # 0.4.0 — Vraies données du jeu, Xeneon et tablette
 
 Télémétrie officielle de Star Citizen 5.0, nouveau cockpit, alertes, pages Combat, Minage, Salvage et Pilotage, application Android et version iPad, profil de touches automatique. Voir [les notes](docs/release-0.4.0.md).
