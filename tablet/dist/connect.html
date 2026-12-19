@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Connecter une tablette · Asterion Edge</title><link rel="icon" href="/icon.svg">
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;padding:40px 24px;background:#050D14;color:#E9F8FF;font:17px/1.5 "Segoe UI",system-ui,sans-serif}
+main{max-width:980px;margin:0 auto;display:grid;gap:28px}h1{margin:0;font-size:32px;line-height:1.15}h2{margin:0 0 10px;font-size:20px}p,ol{margin:0}.mut{color:#A9C6D4}ol{padding-left:22px;display:grid;gap:8px}
+.two{display:grid;grid-template-columns:320px 1fr;gap:36px;align-items:start}@media(max-width:760px){.two{grid-template-columns:1fr}}
+#qr{width:320px;height:320px;border-radius:10px;overflow:hidden;background:#0B2029;display:grid;place-items:center;text-align:center;padding:24px;color:#A9C6D4}#qr.on{padding:0}#qr svg{width:320px;height:320px;display:block}
+button,select{min-height:44px;padding:8px 18px;font:600 16px/1.2 inherit;font-family:inherit;color:#E9F8FF;background:transparent;border:1px solid #0E7FA3;border-radius:8px;cursor:pointer}button.main{color:#02131B;background:#00C8FA;border-color:#00C8FA}button:focus-visible,select:focus-visible{outline:3px solid #fff;outline-offset:2px}select{background:#0B2029}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}.tab{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:12px 0;border-top:1px solid #12394A}.err{color:#FF9AA2}[hidden]{display:none!important}section{display:grid;gap:14px}
+</style></head><body><main>
+<header><h1>Connecter une tablette</h1><p class="mut">La tablette affiche le cockpit par ton Wi-Fi. Rien ne passe par Internet.</p></header>
+<div id="off"><section><p>L’accès des tablettes est coupé. En l’activant, Asterion répond aux appareils de ton réseau, mais seulement à ceux qui ont scanné un QR code ici.</p><p class="mut">Windows peut demander si Asterion a le droit d’utiliser le réseau : accepte pour les réseaux privés.</p><div class="row"><button class="main" id="enable">Activer les tablettes</button></div></section></div>
+<div id="on" hidden class="two">
+ <section><div id="qr">Crée un QR code pour ta tablette</div><div class="row"><button class="main" id="make">Créer un QR code</button></div><p class="mut" id="life" hidden>Pour une seule tablette, à utiliser dans les 15 minutes. Ne le partage pas : il permet de commander ton vaisseau.</p></section>
+ <section><h2>Sur la tablette</h2><ol><li>Connecte-la au même Wi-Fi que ce PC.</li><li>Scanne le QR code avec l’appareil photo, puis ouvre le lien.</li><li><b>Android</b> : installe l’application proposée, puis touche « Ouvrir Asterion ».</li><li><b>iPad</b> : dans Safari, Partager, puis « Sur l’écran d’accueil ».</li></ol>
+ <div class="row" id="ipRow" hidden><label for="ip">Adresse de ce PC</label><select id="ip"></select></div><p class="mut" id="help">Si la page ne s’ouvre pas : vérifie le Wi-Fi, coupe un VPN actif sur le PC, et autorise Asterion dans le pare-feu Windows pour les réseaux privés.</p>
+ <div><h2>Tablettes autorisées</h2><div id="list"></div></div><div class="row"><button id="disable">Couper l’accès des tablettes</button></div></section>
+</div><p class="err" id="error" role="alert"></p></main>
+<script>
+'use strict';const $=i=>document.getElementById(i);let last='';
+async function call(path,body){const r=await fetch('/tablet/'+path,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{});const j=await r.json().catch(()=>({}));if(!r.ok)throw Error(j.error||'Asterion ne répond pas');return j;}
+const run=f=>async()=>{$('error').textContent='';try{await f();}catch(e){$('error').textContent=e.message;}};
+function draw(s){const k=JSON.stringify(s);if(k===last)return;last=k;$('off').hidden=s.enabled;$('on').hidden=!s.enabled;$('error').textContent=s.error||(s.enabled&&!s.addresses.length?'Ce PC n’est connecté à aucun réseau local.':'');
+ const v=$('ip').value;$('ip').replaceChildren(...s.addresses.map(a=>new Option(a,a)));if(s.addresses.includes(v))$('ip').value=v;$('ipRow').hidden=s.addresses.length<2;$('make').disabled=!s.listening||!s.addresses.length;
+ $('list').replaceChildren(...(s.tablets.length?s.tablets.map(t=>{const d=document.createElement('div');d.className='tab';const n=document.createElement('span');n.textContent=t.name+' · vue le '+new Date(t.lastSeen).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'});const b=document.createElement('button');b.textContent='Retirer';b.onclick=run(async()=>draw(await call('remove',{id:t.id})));d.append(n,b);return d;}):[Object.assign(document.createElement('p'),{className:'mut',textContent:'Aucune pour l’instant.'})]));}
+$('enable').onclick=run(async()=>draw(await call('enable',{on:true})));$('disable').onclick=run(async()=>{draw(await call('enable',{on:false}));$('qr').className='';$('qr').textContent='Crée un QR code pour ta tablette';$('life').hidden=true;});
+$('make').onclick=run(async()=>{const q=await call('new',{ip:$('ip').value});$('qr').innerHTML=q.svg;$('qr').className='on';$('life').hidden=false;$('make').textContent='Nouveau QR code';});
+const poll=()=>call('state').then(draw).catch(()=>{$('error').textContent='Asterion n’est pas lancé.';});poll();setInterval(poll,3000);
+</script></body></html>

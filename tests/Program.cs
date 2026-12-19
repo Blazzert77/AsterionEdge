@@ -89,6 +89,10 @@ Test("Key profile: keeps every player binding, adds free keys only, never a take
  Assert(xml.Split("name=\"spaceship_general\"").Length==2);Assert(Bindings.Parse(KeyProfile.Build(null,want,[])).Count==24);
  var catalog=File.ReadAllText(args[0]);Assert(KeyProfile.Wanted.All(id=>catalog.Contains("\"id\": \""+id+"\"")));
  try{KeyProfile.Build("<!DOCTYPE a [<!ENTITY x SYSTEM 'file:///s'>]><ActionMaps/>",want,[]);throw new Exception("DTD accepted");}catch(XmlException){}});
+Test("QR code: same modules as a reference encoder",()=>{
+ foreach(var (text,size,hash) in new[]{("http://192.168.1.42:32148/#k=01234567.0123456789abcdef0123456789abcdef",37,"48EAA5A66FEF0468391C4222EF9A10B9C3A571BFFD9B144D6EDC2467C3174241"),(new string('a',200),57,"569E7DEF24D97785E23B1D909CD539012A1E04640E86AFF6259A9B3FD276BFE2")}){
+  var m=QrCode.Encode(text);Assert(m.GetLength(0)==size);var b=new System.Text.StringBuilder();foreach(bool x in m)b.Append(x?'1':'0');Assert(Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.ASCII.GetBytes(b.ToString())))==hash,b.Length.ToString());}
+ try{QrCode.Encode(new string('a',300));throw new Exception("accepted");}catch(ArgumentException){}});
 Test("Missions: French and English notifications, objectives and endings",()=>{
  var b=new MissionBook();const string id="11111111-2222-3333-4444-555555555555",ob="aaaaaaaa-2222-3333-4444-555555555555";
  string N(string text,string o)=>$"<2026-12-19T08:40:00.000Z> [Notice] <SHUDEvent_OnNotification> Added notification \"{text}: \" [51] to queue. New queue size: 2, MissionId: [{id}], ObjectiveId: [{o}] [Team]";

@@ -1,6 +1,14 @@
-# Asterion Edge v0.4.0-beta.6 — Prêt à partager
+# Asterion Edge v0.4.0-beta.7 — Maintenant sur tablette
 
-Le profil de touches a été chargé dans Star Citizen : 21 touches sur 24 sont passées. Cette version corrige les portes et les verrous, que le jeu range maintenant ailleurs. Cette correction n’a pas encore été testée dans le jeu.
+Portes, leurres et profil de touches sont validés dans Star Citizen. La tablette, la charge des leurres et le nouveau verrouillage des portes ont été testés en simulation, pas encore dans le jeu ni sur une vraie tablette.
+
+## Nouveau : tablette Android et iPad
+Même cockpit, mise en page dédiée, en paysage ou en portrait. Connexion par QR code, sur le même Wi-Fi que le PC. Voir le [guide tablette](tablette.md).
+
+## Vaisseau
+- **Leurres** : reste appuyé pour en charger plusieurs, ils partent quand tu relâches.
+- **Mode NAV** : leurres et brouilleurs disparaissent, puisque le jeu les coupe. Carte, caméra et mode prennent leur place.
+- **Verrouillage des portes** : le jeu ignore sa commande « basculer ». Asterion utilise « verrouiller » et « déverrouiller ». Le profil de touches est à recharger une fois. Si le jeu ne réagit pas, le bouton le dit.
 
 ## Des touches pour tout, sans perdre les tiennes
 Sur la version du jeu testée, l’API officielle a refusé toutes les commandes. Celles qui marchaient passaient par leur touche clavier ; portes, verrous et émotes n’en ont aucune par défaut.
@@ -16,7 +24,6 @@ Sur la version du jeu testée, l’API officielle a refusé toutes les commandes
 
 ## Changé
 - **Puissance** : plus de niveaux affichés, le jeu ne les envoie pas. À la place, l’état réel allumé ou éteint, à toucher pour basculer armes, moteurs et boucliers.
-- Leurres et brouilleurs : « INACTIF EN NAV » s’affiche quand le mode NAV les coupe.
 - Armes : le vrai modèle, regroupé quand il y en a plusieurs. « À VÉRIFIER » indique le mode NAV ou l’alimentation coupée.
 - FPS jeu et FPS serveur séparés.
 - « VOIR MES COMPOSANTS » ferme aussi l’alerte.

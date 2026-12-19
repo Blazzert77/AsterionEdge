@@ -12,7 +12,7 @@ static class Program
         string mutexName=@"Local\AsterionEdgeCompanion";
         if(simulate&&index>=0)mutexName+="-test-"+Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(Config.DataDir.ToUpperInvariant())))[..16];
         using var mutex=new Mutex(true,mutexName,out bool first);
-        if(!first){if(!background)MessageBox.Show("Asterion Edge est déjà ouvert.");return;}
+        if(!first){if(args.Contains("--tablet"))System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("http://127.0.0.1:32147/tablet"){UseShellExecute=true});else if(!background)MessageBox.Show("Asterion Edge est déjà ouvert.");return;}
         try
         {
             var config=Config.Load();

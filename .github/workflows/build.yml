@@ -46,6 +46,7 @@ jobs:
           name: AsterionEdge-${{ github.sha }}
           path: |
             release/AsterionEdge-Setup-*.exe
+            release/AsterionEdge-tablette-Android-*.apk
             release/AsterionEdge-portable-*.zip
             asterion-star-citizen-cockpit-*.icuewidget
           if-no-files-found: error

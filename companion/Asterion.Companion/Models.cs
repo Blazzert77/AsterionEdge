@@ -17,6 +17,10 @@ public sealed class Config
     public int TelemetryPort { get; set; } = 2942;
     // ask: page changes when you engage, pop-up when attacked. auto: also changes when attacked. alerts: never changes by itself.
     public string CombatMode { get; set; } = "ask";
+    // Tablets on the home network. Off until the player turns it on.
+    public bool TabletsEnabled { get; set; }
+    public int TabletPort { get; set; } = 32148;
+    public List<TabletKey> Tablets { get; set; } = [];
     public Dictionary<string,float> PeakSpeeds { get; set; } = [];
     public string StarCitizenPath { get; set; } = "";
     public string Branch { get; set; } = "LIVE";
@@ -66,7 +70,8 @@ public sealed class Config
             c=new Config();
         }
         c.StarCitizenPath??=""; c.BindingProfile??=""; c.UpdateRepository??=""; c.UpdateFeedUrl??="";
-        c.Overrides??=[]; c.LogRules??=[]; c.PeakSpeeds??=[]; c.TelemetryPassphrase??="";
+        c.Overrides??=[]; c.LogRules??=[]; c.PeakSpeeds??=[]; c.Tablets??=[]; c.Tablets.RemoveAll(t=>t==null||string.IsNullOrEmpty(t.Id)||t.Secret==null||t.Secret.Length<32);
+        if(c.TabletPort is <1024 or >65535||c.TabletPort==c.Port)c.TabletPort=32148; c.TelemetryPassphrase??="";
         if(c.TelemetryPort is <1024 or >65535)c.TelemetryPort=2942;
         if(!new[]{"ask","auto","alerts"}.Contains(c.CombatMode))c.CombatMode="ask";
         c.LogRules.RemoveAll(r=>r==null||r.Pattern==null||r.LocalActor==null);

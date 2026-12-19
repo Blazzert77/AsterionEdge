@@ -48,7 +48,8 @@ public static class WindowsInput
         }
         return false;
     }
-    public static async Task Send(KeyChord chord,int ms)
+    /// <param name="release">When given, the key stays down until this task ends, five seconds at most.</param>
+    public static async Task Send(KeyChord chord,int ms,Task? release=null)
     {
         if(!OperatingSystem.IsWindows()||!GameInFront())throw new InvalidOperationException("Star Citizen n’est pas la fenêtre active : clique une fois dans le jeu");
         List<Input> down=[],up=[];
@@ -67,8 +68,8 @@ public static class WindowsInput
         {
             if(SendInput((uint)down.Count,down.ToArray(),Marshal.SizeOf<Input>())!=down.Count) throw new InvalidOperationException("Windows bloque la touche : lance Asterion avec les mêmes droits que le jeu");
             // Interrupt long presses when focus changes; always release all keys in finally.
-            long end=Environment.TickCount64+Math.Clamp(ms,30,1500);
-            while(Environment.TickCount64<end)
+            long start=Environment.TickCount64,end=start+(release==null?Math.Clamp(ms,30,1500):5000);
+            while(Environment.TickCount64<end&&!(release is {IsCompleted:true}&&Environment.TickCount64-start>=ms))
             {
                 if(!GameInFront())throw new InvalidOperationException("Commande interrompue : Star Citizen a perdu le focus");
                 await Task.Delay(15);

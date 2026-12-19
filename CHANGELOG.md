@@ -1,6 +1,6 @@
-# 0.4.0-beta.6 — Prêt à partager
+# 0.4.0-beta.7 — Maintenant sur tablette
 
-Profil de touches préparé automatiquement à partir de celles du joueur, relais clavier direct quand l’API refuse tout, alertes d’air, de température et de radiations, puissance en allumé/éteint réel, FPS séparés. Voir [les notes](docs/release-0.4.0-beta.6.md).
+Application Android et version iPad, connexion par QR code, charge des leurres, leurres masqués en NAV, verrouillage des portes. Voir [les notes](docs/release-0.4.0-beta.7.md).
 
 # 0.4.0-beta.2 — Corrigé après le premier vol
 

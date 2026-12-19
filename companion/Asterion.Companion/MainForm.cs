@@ -22,6 +22,7 @@ public sealed class MainForm : Form
 
         var menu=new ContextMenuStrip();
         menu.Items.Add("Ouvrir Asterion",null,(_,_)=>ShowFromTray());
+        menu.Items.Add("Connecter une tablette…",null,(_,_)=>Open($"http://127.0.0.1:{engine.Config.Port}/tablet"));
         menu.Items.Add("Réanalyser Star Citizen",null,(_,_)=>engine.Rescan());
         menu.Items.Add("Ouvrir les logs",null,(_,_)=>Open(Config.DataDir));
         menu.Items.Add(new ToolStripSeparator());
@@ -37,6 +38,7 @@ public sealed class MainForm : Form
         AddButtons(body,("Détecter les dossiers",Detect),("Parcourir…",Browse),("Appliquer",Apply));
         AddButtons(body,("Importer profil XML…",Import),("Réanalyser bindings",()=>e.Rescan()),("Configurer commandes…",BindingsEditor));
         AddButtons(body,("Ouvrir cockpit",()=>Open($"http://127.0.0.1:{e.Config.Port}/")),("Tester la liaison locale",()=>e.TestSignal()),("Ouvrir logs",()=>Open(Config.DataDir)));
+        AddButtons(body,("Connecter une tablette…",()=>Open($"http://127.0.0.1:{e.Config.Port}/tablet")));
         AddButtons(body,("Ouvrir config",()=>Open(Config.FilePath)),("Actualiser maintenant",()=>e.Rescan()));
 
         var startup=new CheckBox(){Text="Démarrer automatiquement avec Windows",AutoSize=true,Checked=!portable&&StartupManager.IsEnabled(),Enabled=!portable};
@@ -61,6 +63,7 @@ public sealed class MainForm : Form
                 await api.Start(life.Token);
                 _=Task.Run(()=>engine.Monitor(life.Token));
                 timer.Start();
+                if(Environment.GetCommandLineArgs().Contains("--tablet"))Open($"http://127.0.0.1:{e.Config.Port}/tablet");
                 if(simulate)e.Simulate("ON_FOOT");
                 RefreshStatus();
                 message.Text="Liaison automatique active. Vous pouvez fermer cette fenêtre : Asterion continuera dans la zone de notification.";

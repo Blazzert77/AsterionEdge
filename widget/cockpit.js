@@ -31,7 +31,6 @@ window.AsterionCockpit=(link)=>{
   // Orders leave one after the other, so quick taps on + are all counted.
   let chain=Promise.resolve(),waiting=0;
   function press(id,button){
-    if((id==='decoy'||id==='noise')&&d.states?.master===true)toast('Mode NAV : le jeu coupe les leurres. Repasse en SCM.');
     const a=act(id);
     if(!connected){toast('Companion déconnecté.');return;}
     const noKey=!state?.simulation&&!a?.input&&state?.keys?.ready&&state.keys.missing>0;
@@ -64,17 +63,33 @@ window.AsterionCockpit=(link)=>{
       if(words&&!known){const i=act(id)?.indicator;if(i&&typeof i.active==='boolean'){v=i.active;known=true;mark=i.source==='ESTIMATED'?' ≈':'';}}
       const ok=bound(id),moving=(d.moving||[]).includes(id);
       cls(b,'c-tile'+(known&&v?(warn?' wa':' on'):'')+(ok?'':' un')+(b.classList.contains('sent')?' sent':''));
-      text(st,moving?'EN COURS…':words&&known?(v?words[0]:words[1])+mark:!ok&&connected?'À LIER':words?'ÉTAT ?':id==='jettison'?'MAINTENIR':'');
+      text(st,id==='doorlocks'&&d.locksIgnored?'SANS EFFET EN JEU':moving?'EN COURS…':words&&known?(v?words[0]:words[1])+mark:!ok&&connected?'À LIER':words?'ÉTAT ?':id==='jettison'?'MAINTENIR':'');
       b.title=ok?(act(id)?.official?'Commande officielle Star Citizen':key(id)):'Aucune touche : appuie pour la configurer';
     });return b;
   }
+  const nav=()=>d.states?.master===true;
   const threat=()=>(d.alerts||[]).some(a=>a.kind==='missile')||['minor','major'].includes(d.ship?.lamps?.misl);
   function counter(id){
     const decoy=id==='decoy';const b=el('button','c-tile');b.dataset.action=id;const st=el('span','st');const k=el('span','');
     const sub=el('span','sb');add(sub,ic(decoy?'ir':'em',22),el('span','',decoy?'Missiles IR':'Missiles EM'),k);
-    add(b,add(el('span','top'),ic(id,44),el('span','lb',decoy?'Leurre':'Brouilleur'),sub),st);b.onclick=()=>press(id,b);
-    on(()=>{const n=d.ship?.[decoy?'decoys':'noises'],hot=threat();cls(b,'c-tile'+(hot?' al glow':'')+(bound(id)?'':' un')+(b.classList.contains('sent')?' sent':''));const nav=d.states?.master===true;text(st,nav?'INACTIF EN NAV':n==null?(bound(id)?'':'À LIER'):n+(n>1?' RESTANTS':' RESTANT'));const kk=key(id);text(k,kk?'· '+kk:'');});return b;
+    add(b,add(el('span','top'),ic(id,44),el('span','lb',decoy?'Leurre':'Brouilleur'),sub),st);if(decoy)chargeable(b,id);else b.onclick=()=>press(id,b);
+    on(()=>{const n=d.ship?.[decoy?'decoys':'noises'],hot=threat();cls(b,'c-tile'+(hot?' al glow':'')+(bound(id)?'':' un')+(b.classList.contains('sent')?' sent':''));text(st,charging?.id===id?'CHARGE '+((Date.now()-charging.from)/1000).toFixed(1).replace('.',',')+' s':n==null?(bound(id)?'':'À LIER'):n+(n>1?' RESTANTS':' RESTANT'));const kk=key(id);text(k,kk?'· '+kk:'');});return b;
   }
+  // The game loads several decoys while its key is held and fires them on release: the key follows the finger.
+  let charging=null;
+  function chargeable(b,id){
+    const p=el('span','progress load');b.append(p);b.oncontextmenu=e=>e.preventDefault();
+    b.onpointerdown=e=>{
+      if(charging||e.button>0)return;if(!bound(id)){press(id,b);return;}
+      const c=charging={id,from:Date.now(),done:false};try{b.setPointerCapture(e.pointerId);}catch{}
+      const before=d.ship?.decoys;b.classList.add('loading');const draw=setInterval(()=>{p.style.width=Math.min(100,(Date.now()-c.from)/50)+'%';refresh();},60);
+      const started=chain.then(()=>{const r=link.send('charge',id,8000);if(c.done)link.raw({type:'chargeEnd'});c.sent=true;return r;});chain=started.catch(()=>{});
+      started.then(()=>setTimeout(()=>{const n=before-d.ship?.decoys;if(n>0)toast(n+(n>1?' leurres lancés':' leurre lancé'));},900)).catch(x=>toast(x.message)).finally(()=>{c.done=true;clearInterval(draw);p.style.width='0';b.classList.remove('loading');if(charging===c)charging=null;refresh();});
+    };
+    b.onpointerup=b.onpointercancel=b.onlostpointercapture=endCharge;
+  }
+  function endCharge(){const c=charging;if(!c||c.done)return;c.done=true;if(c.sent)link.raw({type:'chargeEnd'});}
+  addEventListener('blur',endCharge);document.addEventListener('visibilitychange',()=>{if(document.hidden)endCharge();});
   const small=(id,label,c='c-b')=>{const b=el('button',c,label);b.dataset.action=id;b.onclick=()=>press(id,b);on(()=>{b.classList.toggle('un',!bound(id));});return b;};
   function bar(label,get,low=.25,crit=.1){const e=el('div','c-bar'),v=el('span','c-n'),i=el('i');add(e,add(el('div'),el('span','c-k',label),v),add(el('div','t'),i));on(()=>{const x=get();text(v,pct(x));i.style.transform=`scaleX(${x??0})`;cls(e,'c-bar'+(x==null?'':x<=crit?' crit':x<=low?' low':''));});return e;}
   function cell(label,get){const e=el('div','c-cell'),b=el('b');add(e,el('span','c-k',label),b);on(()=>{const [v,c]=[].concat(get());text(b,v);cls(e,'c-cell '+(c||''));});return e;}
@@ -97,7 +112,7 @@ window.AsterionCockpit=(link)=>{
   }
   const yes=(id,a,b,ca,cb)=>()=>{const v=d.states?.[id];return v==null?['—']:v?[a,ca]:[b,cb];};
   function shipPanel(){
-    const p=el('section','c-panel c-left');const combat=page==='combat';
+    const p=el('section','c-panel c-left');const combat=page==='combat'&&fitted==='wide';
     const sp=add(dial(()=>d.ship&&d.ship.peak>0?d.ship.speed/d.ship.peak:0,'m/s',()=>d.ship?num(d.ship.speed):'—'),sub([['G',()=>d.ship?.g==null?'—':num(d.ship.g)],['Altitude',()=>dist(d.ship?.altitude)],['Cap',()=>d.ship?Math.round(d.ship.heading)+'°':'—']]));sp.classList.add('c-speed');
     const right=el('div','c-bars');
     if(combat){const v=el('span','c-n');v.style.cssText='font-size:60px;line-height:1.05';on(()=>text(v,d.ship?num(d.ship.speed):'—'));add(right,add(el('div'),el('div','c-k','Vitesse m/s'),v));}
@@ -124,7 +139,7 @@ const w=el('div','c-warn');on(()=>{const e=air();cls(w,'c-warn'+(e.level?' '+e.l
   function helpPanel(){
     const p=el('section','c-panel c-left'),h=el('div','c-help'),b=el('b'),t=el('div'),o=el('ol');for(const s of ['Dans le jeu : Options > Comms, FOIP, VR & Head Tracking, tout en bas.','Mets « Game Telemetry » sur Yes.','Mets « Game Telemetry Actions » sur Yes pour les boutons.'])o.append(el('li','',s));
     add(h,b,t,o,el('small','','Les boutons à touche clavier marchent quand même. La passphrase est lue toute seule dans ton profil du jeu et reste sur ce PC.'));
-    on(()=>{const x=connected?HELP[d.link]||HELP.Waiting:['Companion déconnecté','Lance SC-Xeneon-Companion sur ce PC.'];text(b,x[0]);text(t,x[1]||'');hide(t,!x[1]);hide(o,!connected||!['Waiting','NoPassphrase'].includes(d.link));});
+    on(()=>{const x=connected?HELP[d.link]||HELP.Waiting:['Companion déconnecté',''+(window.AsterionTablet?'Vérifie qu’Asterion est lancé sur ton PC et que la tablette est sur le même Wi-Fi.':'Lance SC-Xeneon-Companion sur ce PC.')+''];text(b,x[0]);text(t,x[1]||'');hide(t,!x[1]);hide(o,!connected||!['Waiting','NoPassphrase'].includes(d.link));});
     return add(p,h);
   }
   const PW=[['weapons','Armes','weap'],['engines','Moteurs','eng'],['shields','Boucliers','sh'],['coolers','Refroid.','cool']];
@@ -132,11 +147,12 @@ const w=el('div','c-warn');on(()=>{const e=air();cls(w,'c-warn'+(e.level?' '+e.l
   // Real on/off state of a group, as the game sends it; a tap switches it. Pip counts are not sent by the game, so none is shown.
   function onoff(id,label){const b=small(id,'','c-sw');b.setAttribute('aria-label',label+' : allumer ou éteindre');on(()=>{const v=d.states?.[id];text(b,v==null?'—':v?'ALLUMÉ':'ÉTEINT');b.classList.toggle('on',v===true);b.classList.toggle('off',v===false);});return b;}
   function powerPanel(){
+    const strip=fitted!=='wide';
     const p=el('div','c-pow'),row=el('div','c-cols');
     for(const [id,label,icon] of PW){
       const cool=id==='coolers',plus=small(id+'Up','+'),minus=small(id+'Down','−');plus.setAttribute('aria-label',label+' plus');minus.setAttribute('aria-label',label+' moins');
       let top;if(cool){top=el('div','c-sw');on(()=>{const v=d.states?.coolers;text(top,v==null?'—':v?'ALLUMÉ':'ÉTEINT');top.classList.toggle('lit',v===true);top.classList.toggle('off',v===false);});}else top=onoff(id,label);
-      row.append(add(el('div','c-col'),add(el('div','c-pt'),ic(icon,34),el('span','',label)),top,plus,minus,cool?gap():small(id+'Max','MAX','c-b s')));
+      row.append(add(el('div','c-col'),add(el('div','c-pt'),ic(icon,34),el('span','',label)),top,...(strip?[add(el('div','c-pm'),minus,plus)]:[plus,minus]),cool?gap():small(id+'Max','MAX','c-b s')));
     }
     return add(p,add(el('div','hd'),el('span','c-h','Puissance')),row,small('balance','ÉQUILIBRER','c-b s'));
   }
@@ -158,7 +174,7 @@ const w=el('div','c-warn');on(()=>{const e=air();cls(w,'c-warn'+(e.level?' '+e.l
     const b=el('div','c-body');const s=el('div','c-sys');s.style.cssText='flex:1 1 0;min-width:380px';s.append(el('div','c-h','Mes systèmes'));for(const x of SYS)s.append(sysRow(...x));
     const w=el('div','c-sys');w.style.cssText='width:420px;flex-shrink:0';add(w,el('div','c-h','Mes armes'),gunList(7));
     const t=el('div','c-pad');t.style.gridTemplateColumns='1fr 1fr';add(t,small('attacker','ATTAQUANT','c-b s'),small('hostile','HOSTILE SUIVANT','c-b s'));add(w,t);
-    const c=el('div','c-grid');c.style.cssText='flex:0 0 250px';add(c,tile('decoy'),tile('noise'),tile('shieldsMax'));
+    const c=el('div','c-grid');c.style.cssText='flex:0 0 250px';c.classList.add('c-cm');if(nav())add(c,tile('master'),tile('shieldsMax'));else add(c,tile('decoy'),tile('noise'),tile('shieldsMax'));
     return add(b,s,powerPanel(),w,c);
   }
   function partsBody(){
@@ -211,14 +227,14 @@ const w=el('div','c-warn');on(()=>{const e=air();cls(w,'c-warn'+(e.level?' '+e.l
     const c=el('button','c-act p','COMPRIS');c.onclick=()=>{keysOpen=false;refresh();};add(box,tx,c);on(()=>hide(box,!keysOpen));parent.append(box);}
   function alertBox(parent){
     let sig='';on(()=>{
-      const a=(d.alerts||[]).find(x=>page!=='combat'||x.kind==='body');const k=a?a.id+a.title+a.detail.replace(/\d+/g,''):'';
+      const a=(d.alerts||[]).find(x=>page!=='combat'||x.kind==='body');const k=a?(a.kind==='missile'?nav():'')+a.id+a.title+a.detail.replace(/\d+/g,''):'';
       const old=parent.querySelector(':scope > .c-alert');if(k===sig){if(a&&old){const s=old.querySelector('.dt');if(s)text(s,a.detail);}return;}
       sig=k;extra=[];const from=live.length;old?.remove();if(!a)return;
       const box=el('div','c-alert '+a.kind);box.setAttribute('role','alert');const tx=el('div','tx');add(tx,el('b','blink',a.title));
       const go=(label,fn,p)=>{const b=el('button','c-act'+(p?' p':''),label);b.onclick=fn;return b;};
       const close=label=>go(label,()=>link.send('dismissAlert',a.id).catch(e=>toast(e.message)));const fight=(label,p,to='combat')=>go(label,()=>{if(a.kind==='system')link.send('dismissAlert',a.id).catch(()=>{});choose(to);},p);
-      if(a.kind==='missile'){tx.append(add(el('div','c-cs'),ic('cs',26),el('span','','Missile CS : aucun leurre sûr, esquive')),add(el('div','row'),fight('PASSER EN COMBAT'),close('FERMER')));
-        for(const id of ['decoy','noise']){const b=tile(id);box.append(b);}box.prepend(tx);live.splice(from).forEach(f=>{f();extra.push(f);});}
+      if(a.kind==='missile'){tx.append(add(el('div','c-cs'),ic('cs',26),el('span','',nav()?'Mode NAV : leurres coupés, repasse en SCM':'Missile CS : aucun leurre sûr, esquive')),add(el('div','row'),fight('PASSER EN COMBAT'),close('FERMER')));
+        for(const id of nav()?['master']:['decoy','noise']){const b=tile(id);box.append(b);}box.prepend(tx);live.splice(from).forEach(f=>{f();extra.push(f);});}
       else{tx.append(el('span','dt',a.detail));box.append(tx);if(a.kind==='attack')box.append(fight('COMBAT',1),close('JE RESTE EN VOL'));else if(a.kind==='system')box.append(fight('VOIR MES COMPOSANTS',1,'composants'),close('FERMER'));else box.append(close('FERMER'));}
       parent.append(box);
     });
@@ -234,10 +250,10 @@ const w=el('div','c-warn');on(()=>{const e=air();cls(w,'c-warn'+(e.level?' '+e.l
     on(()=>{text(name,d.ship?.name||(d.body?(d.body.eva?'En sortie spatiale':'À pied'):state?.ship||'Asterion Edge'));text(role,d.link==='Simulation'?'Démo · rien n’est envoyé':d.ship?({Pilot:'Pilote',Gunner:'Tireur',Crew:'Équipage'}[d.role]||'À bord')+(d.ship.quantum?.state==='Traveling'?' · Voyage quantum':d.ship.landed?' · Posé':' · En vol'):d.body?'En surface':'En attente');});
     const ct=el('span','c-k'),cn=el('b'),normal=add(el('div'),ct,cn),banner=el('div','c-banner blink'),fl=el('button','c-note');fl.onclick=()=>{const t=note?.tap;note=null;if(t)t();refresh();};add(mid,normal,banner,fl);
     on(()=>{const c=d.contract,a=page==='combat'?(d.alerts||[]).find(x=>x.kind==='missile'||x.kind==='hull'||x.kind==='attack'):null;if(note&&Date.now()>note.until)note=null;const n=a?null:note;hide(banner,!a);hide(fl,!n);hide(normal,!!a||!!n);if(a)text(banner,a.title);if(n){text(fl,n.message+(n.tap?'':'   ✕'));cls(fl,'c-note '+n.level);}text(ct,c?`Contrat suivi · ${c.done}/${c.total}`:'Contrat suivi');text(cn,c?(c.objective||c.title):'Aucun');});
-    for(const [k,get] of [['Lieu',()=>d.place],['Juridiction',()=>d.jurisdiction],['aUEC',()=>d.uec==null?null:num(d.uec)]]){const b=el('b');add(head,add(el('div','c-info'),el('span','c-k',k),b));on(()=>text(b,get()));}
+    const infos=el('div','c-infos');add(head,infos);for(const [k,get] of [['Lieu',()=>d.place],['Juridiction',()=>d.jurisdiction],['aUEC',()=>d.uec==null?null:num(d.uec)]]){const b=el('b');add(infos,add(el('div','c-info'),el('span','c-k',k),b));on(()=>text(b,get()));}
     // iCUE also counts generated frames, so its value is never far below the game's own: otherwise it measures something else.
     const gameFps=()=>icueFps!=null&&(d.fps==null||icueFps>=d.fps*.8)?Math.round(icueFps):d.fps;
-    for(const [k,get] of [['FPS jeu',gameFps],['FPS serveur',()=>d.serverFps]]){const b=el('b');const c=add(el('div','c-info'),el('span','c-k',k),b);add(head,c);on(()=>{text(b,get()??'—');c.title=d.link==='Live'&&!d.debug?'Active « Game Telemetry Debug Info » dans les options du jeu':'';});}
+    for(const [k,get] of [['FPS jeu',gameFps],['FPS serveur',()=>d.serverFps]]){const b=el('b');const c=add(el('div','c-info'),el('span','c-k',k),b);add(infos,c);on(()=>{text(b,get()??'—');c.title=d.link==='Live'&&!d.debug?'Active « Game Telemetry Debug Info » dans les options du jeu':'';});}
     const lk=el('div','c-link'),lt=el('span');add(lk,el('i'),lt);on(()=>{const ok=connected&&['Live','Simulation'].includes(d.link);cls(lk,'c-link'+(ok?' on':connected?' wait':''));text(lt,!connected?'COMPANION':d.link==='Live'?(d.officialActions?'JEU':'JEU · LECTURE'):d.link==='Simulation'?'DÉMO':'JEU ?');});
     const set=el('button','c-tab');set.style.cssText='width:60px;padding:0;display:grid;place-items:center;flex-shrink:0';set.setAttribute('aria-label','Réglages');set.append(ic('set',28));set.onclick=()=>link.open('Settings');add(head,lk,set);
 
@@ -247,7 +263,7 @@ const w=el('div','c-warn');on(()=>{const e=air();cls(w,'c-warn'+(e.level?' '+e.l
     add(right,tabs);if(page==='vol')right.append(quantumBar());
     const bodies={combat:combatBody,composants:partsBody,missions:missionsBody,vaisseau:lastShipBody};
     if(bodies[page])right.append(bodies[page]());
-    else{const [n,ids]=GRIDS[page];const g=el('div','c-grid');g.style.gridTemplateColumns=`repeat(${n},minmax(0,1fr))`;for(const id of ids)g.append(tile(id));const b=add(el('div','c-body'),g);if(page==='vol')b.append(powerPanel());right.append(b);}
+    else{const [n,ids]=GRIDS[page];const g=el('div','c-grid');g.style.gridTemplateColumns=`repeat(${n},minmax(0,1fr))`;for(const id of ids)g.append(tile(nav()&&page==='vol'?{decoy:'starmap',noise:'camera'}[id]||id:id));const b=add(el('div','c-body'),g);if(page==='vol')b.append(powerPanel());right.append(b);}
     alertBox(right);keysBox(right);
     add(main,!data?helpPanel():foot?footPanel():shipPanel(),right);
     if(!foot)add(main,add(el('aside','c-rail'),danger('eject','Éjection','eject'),danger('destruct','Auto\ndestruct.','skull')));
@@ -259,12 +275,19 @@ const w=el('div','c-warn');on(()=>{const e=air();cls(w,'c-warn'+(e.level?' '+e.l
     if(d.page!==suggested){suggested=d.page;if(d.page&&follow){page=d.page;manual=false;}}
     // Never leave a ship page open on foot, or the reverse.
     if(d.body&&!d.ship&&!FOOT.includes(page))page='pied';else if(d.ship&&!SHIP.includes(page))page=d.page||'vol';
-    const k=[page,!!(d.ship||d.body),!!d.ship].join();
-    if(k!==built&&!link.holding()){built=k;build();}
+    const k=[page,!!(d.ship||d.body),!!d.ship,nav(),fitted].join();
+    if(k!==built&&!link.holding()&&!charging){built=k;build();}
     watchAir();watchKeys();
     for(const f of live.slice())f();for(const f of extra)f();
   }
-  function fit(){const w=innerWidth,h=innerHeight,z=Math.min(h/720,w/2400);root.style.width=Math.round(w/z)+'px';root.style.transform=`translateY(${Math.max(0,(h-720*z)/2)}px) scale(${z})`;}
+  // Wide and low: the XENEON EDGE stage. Anything closer to a screen or a tablet gets its own arrangement of the same parts.
+  let fitted='';
+  function fit(){
+    const w=innerWidth,h=innerHeight;if(!w||!h)return;const r=w/h,wide=r>=2.3;let z,key='wide';
+    if(wide){z=Math.min(h/720,w/2400);root.style.height='720px';root.style.width=Math.round(w/z)+'px';root.style.transform=`translateY(${Math.max(0,(h-720*z)/2)}px) scale(${z})`;}
+    else{const port=r<1,W=port?1000:1600;z=w/W;const H=Math.round(h/z);key=port?'port':'land';if(H<(port?1480:930))key+=' low';root.style.width=W+'px';root.style.height=H+'px';root.style.transform=`scale(${z})`;}
+    root.dataset.fit=wide?'wide':'tab '+key;if(key!==fitted){fitted=key;built='';refresh();}
+  }
   addEventListener('resize',fit);fit();
   return{data(v){d=v;refresh();},state(s,c){state=s;connected=c;if(!c)d={link:'Off'};refresh();},show(v){root.hidden=!v;if(v){built='';refresh();}},toast,released(){refresh();},fps(v){if(v!==icueFps){icueFps=v;refresh();}}};
 };

@@ -120,3 +120,4 @@ html[data-animations=off] .blink,html[data-animations=off] .glow{animation:none}
 #stage .c-note{width:100%;height:56px;padding:0 16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:22px;font-weight:700;letter-spacing:.02em;border:0;border-radius:var(--radius);color:#1A1204;background:var(--wa)}#stage .c-note.crit{color:#1D0206;background:var(--bad)}#stage .c-note[hidden]{display:none}
 .c-alert.keys{color:#E4F6FF;background:#0A2B3A;border-color:var(--accent)}.c-alert.keys ol{margin:8px 0;padding-left:28px;font-size:22px;line-height:1.4}.c-alert.keys[hidden]{display:none}
 #stage .c-alert.keys b{color:var(--accent)}#stage .c-alert.keys .c-act{color:#02131B;background:var(--accent);border-color:var(--accent)}
+.c-infos{display:contents}.c-tile .progress.load{height:14px;background:var(--ok);transition:none}#stage .c-tile.loading{border-color:var(--ok)}.c-tile{touch-action:none}

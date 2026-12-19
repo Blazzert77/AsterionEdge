@@ -11,7 +11,7 @@ public static class KeyProfile
 {
     public const string FileName="layout_Asterion_exported.xml";
     /// <summary>Catalog ids that need a key, most useful first.</summary>
-    public static readonly string[] Wanted=["doors","doorlocks","coolersUp","coolersDown","salute","wave","greet","agree","clap","laugh","point","come",
+    public static readonly string[] Wanted=["doors","doorlock","doorunlock","doorlocks","coolersUp","coolersDown","salute","wave","greet","agree","clap","laugh","point","come",
         "limiter","gsafe","esp","gravity","proximity","lasertype","salvagecycle","salvagesizeUp","salvagesizeDown","salvageaxis","salvagedisintegrate"];
     static readonly string[] Pad=["np_1","np_2","np_3","np_4","np_5","np_6","np_7","np_8","np_9","np_0","np_add","np_subtract","np_multiply","np_divide","np_period","np_enter"];
     public static IEnumerable<string> Pool=>new[]{"rctrl","ralt"}.SelectMany(m=>Pad.Select(k=>$"kb1_{m}+{k}"));

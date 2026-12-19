@@ -12,14 +12,15 @@ public sealed class Engine : IDisposable
     public readonly object Gate=new();
     public readonly List<ActionSpec> Actions;
     readonly Dictionary<string,DefaultBindingSpec> defaultBindings;
-    public const string CurrentVersion = "0.4.0-beta.6";
+    public const string CurrentVersion = "0.4.0-beta.7";
     readonly ContextMachine machine=new();
     readonly CommandFeedback feedback=new();
     readonly LogTail tail=new();
     readonly Dictionary<string,string> official;
     readonly CockpitLogic cockpit=new();
     int officialRefusals;bool officialWorks;
-    bool keysReady;int missingKeys;
+    bool keysReady;int missingKeys;bool locksIgnored;
+    public readonly Tablets Tablets;
     public readonly TelemetryClient Telemetry;
     readonly MissionBook missions=new();
     object? lastShip;
@@ -66,7 +67,7 @@ public sealed class Engine : IDisposable
     }
     public Engine(Config config)
     {
-        Config=config;
+        Config=config;Tablets=new(config,Gate);
         if(string.IsNullOrWhiteSpace(Config.StarCitizenPath))
         {
             var found=DetectFolders();
@@ -106,7 +107,7 @@ public sealed class Engine : IDisposable
             shown=f;var v=f.Vehicle;string key=v?.ClassName??"";
             if(key!=shipKey)
             {
-                shipKey=key;
+                locksIgnored=false;                shipKey=key;
                 
             }
             if(v!=null&&key!=""&&v.HasFlight&&v.Quantum?.State!=QuantumState.Traveling&&!Simulation&&v.Speed>Config.PeakSpeeds.GetValueOrDefault(key)&&v.Speed<3000)Config.PeakSpeeds[key]=v.Speed;
@@ -140,7 +141,7 @@ public sealed class Engine : IDisposable
         lock(Gate)
         {
             var f=Simulation?demo:Telemetry.State==GameLink.Live?shown:null;
-            return CockpitView.Build(f,Simulation?"Simulation":Telemetry.State.ToString(),f==null?"":SuggestedPage(),f==null?[]:cockpit.Alerts,Simulation?265:Config.PeakSpeeds.GetValueOrDefault(shipKey),Telemetry.State==GameLink.Live&&Telemetry.Actions.Count>0,lastShip,missions.Entries);
+            return CockpitView.Build(f,Simulation?"Simulation":Telemetry.State.ToString(),f==null?"":SuggestedPage(),f==null?[]:cockpit.Alerts,Simulation?265:Config.PeakSpeeds.GetValueOrDefault(shipKey),Telemetry.State==GameLink.Live&&Telemetry.Actions.Count>0,lastShip,missions.Entries,locksIgnored);
         }
     }
     public void DismissAlert(string id){lock(Gate)cockpit.Dismiss(id);CockpitChanged?.Invoke();}
@@ -299,24 +300,28 @@ public sealed class Engine : IDisposable
         }
         Changed?.Invoke();CockpitChanged?.Invoke();
     }
-    public async Task Execute(string id)
+    /// <param name="release">For a key that loads while held, such as decoys: the order ends when this task does.</param>
+    public async Task Execute(string id,Task? release=null)
     {
         if(!await actionLock.WaitAsync(0))throw new InvalidOperationException("Another command is pending");
         try
         {
             ActionSpec spec; (string Input,int Press,string Source) b; bool sim;
-            lock(Gate) { spec=Actions.SingleOrDefault(a=>a.Id==id)??throw new ArgumentException("Unknown action"); b=Resolve(spec);sim=Simulation; }
-            if(sim) { lock(Gate){if(demo!=null)DemoFrames.Press(demo,id);feedback.Sent(id);Add("Test command: "+spec.Label,"SIMULATION · NO INPUT");}Changed?.Invoke();CockpitChanged?.Invoke();return; }
+            lock(Gate) { spec=Actions.SingleOrDefault(a=>a.Id==id)??throw new ArgumentException("Unknown action"); b=Resolve(spec);sim=Simulation;
+                // The game ignores its own "toggle locks" order: use the order for the wanted state, as soon as the current one is known.
+                if(id=="doorlocks"&&shown?.Vehicle?.DoorsLocked is {} locked&&Actions.FirstOrDefault(a=>a.Id==(locked?"doorunlock":"doorlock")) is {} exact&&Resolve(exact) is {Input:not ""} key){spec=exact;b=key;} }
+            if(sim) { int shots=1;if(release!=null){long from=Environment.TickCount64;await Task.WhenAny(release,Task.Delay(5000));shots+=(int)((Environment.TickCount64-from)/400);}lock(Gate){for(int i=0;i<shots;i++)if(demo!=null)DemoFrames.Press(demo,id);feedback.Sent(id);Add("Test command: "+spec.Label,"SIMULATION · NO INPUT");}Changed?.Invoke();CockpitChanged?.Invoke();return; }
             // The game refuses orders while another window is active, and touching the XENEON EDGE activates iCUE: give it the focus back first.
             bool focused=!Config.RestoreFocusFromIcue||await WindowsInput.FocusGame();
             if(!focused)Log.Write("Focus not restored; foreground is "+WindowsInput.ForegroundName());
-            if(Official(id) is {} action&&await ExecuteOfficial(spec,action,KeyChord.TryParse(b.Input,out _)))return;
+            if(Official(spec.Id) is {} action&&await ExecuteOfficial(spec,action,KeyChord.TryParse(b.Input,out _)))return;
             if(!KeyChord.TryParse(b.Input,out var chord))throw new InvalidOperationException("Aucune touche : charge le profil de touches Asterion dans Star Citizen");
             if(!Running)throw new InvalidOperationException("Star Citizen is stopped");
             int? before=Launchers(id);
-            await WindowsInput.Send(chord,b.Press);
+            bool? lockedBefore=id=="doorlocks"?shown?.Vehicle?.DoorsLocked:null;
+            await WindowsInput.Send(chord,b.Press,release);
             lock(Gate){feedback.Sent(id);Add("Command sent: "+spec.Label,"INPUT · STATE UNKNOWN");}
-            Log.Write("Command sent: "+spec.Id);if(id is "decoy" or "noise")_=CheckLaunch(id,before);Changed?.Invoke();CockpitChanged?.Invoke();
+            Log.Write("Command sent: "+spec.Id);if(id is "decoy" or "noise")_=CheckLaunch(id,before);if(lockedBefore!=null)_=CheckLocks(lockedBefore.Value);Changed?.Invoke();CockpitChanged?.Invoke();
         }
         finally { actionLock.Release(); }
     }
@@ -326,6 +331,12 @@ public sealed class Engine : IDisposable
     {
         await Task.Delay(1500);int? after=Launchers(id);if(before==null||after!=before)return;
         lock(Gate){var v=shown?.Vehicle;Log.Write($"No launch: {id} {before}; mode {v?.Mode}, landed {v?.Landed}, armistice {shown?.Actor?.Armistice}, weapons powered {v?.Power?.Weapons}");}
+    }
+    /// <summary>Tells the player when the game took the key but left the locks as they were.</summary>
+    async Task CheckLocks(bool before)
+    {
+        await Task.Delay(2500);bool? after;lock(Gate){after=shown?.Vehicle?.DoorsLocked;if(after==null)return;locksIgnored=after==before;}
+        if(after==before)Log.Write($"No effect: doorlocks, still {(before?"locked":"unlocked")}");CockpitChanged?.Invoke();
     }
     /// <returns>false when the game does not take this action any more: the keyboard binding is then tried.</returns>
     async Task<bool> ExecuteOfficial(ActionSpec spec,GameAction action,bool hasKey)
@@ -456,6 +467,11 @@ public sealed class Engine : IDisposable
     }
     public void SetManufacturerColors(bool enabled)=>SaveAppearance(()=>Config.ManufacturerColors=enabled);
 
+    public void OpenPage(string path)
+    {
+        if(!OperatingSystem.IsWindows())return;
+        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo($"http://127.0.0.1:{Config.Port}{path}"){UseShellExecute=true});
+    }
     public void OpenUpdate()
     {
         string url;
