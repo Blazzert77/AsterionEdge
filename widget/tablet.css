@@ -52,7 +52,8 @@ html[data-tablet] body{overscroll-behavior:none;-webkit-touch-callout:none;-webk
 [data-fit~=port][data-fit~=low] .c-qt{height:74px}
 [data-fit^=tab] .c-app .c-cell{height:60px;padding:0 8px}[data-fit^=tab] .c-app .c-k{font-size:13px;letter-spacing:.02em}[data-fit^=tab] .c-app b{font-size:19px}
 [data-fit^=tab][data-page=plus] .c-tile .lb{font-size:17px}
-[data-fit^=tab] .c-pow>.c-scroll{flex:1 1 0}[data-fit^=tab] .c-scroll .c-col{flex:1 0 126px}[data-fit^=tab] .c-scroll>.c-cols{gap:12px}[data-fit^=tab] .c-ro{display:flex}[data-fit^=tab] .c-rd{gap:5px;justify-content:flex-start}[data-fit^=tab] .c-ro .c-rd+.c-rd{border-top:0}
 [data-fit~=port] .c-mid{flex:1 1 0;min-width:0;overflow:hidden}[data-fit~=port] .c-mid *{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#stage[data-fit~=port] .c-up{padding:0 12px;font-size:15px}[data-fit~=port] .c-head{column-gap:14px}
 #stage .c-alert.missile.slim{height:auto;min-height:0;display:flex;flex-direction:row;align-items:center;gap:14px;padding:12px 18px}#stage .c-alert.slim .tx{flex:1 1 0;min-width:0;display:block;height:auto}#stage .c-alert.slim .tx b{font-size:30px;line-height:1.1}#stage .c-alert.slim .c-cs{font-size:19px;margin:2px 0 0}
 #stage[data-fit^=tab] .c-alert.slim .tx b{font-size:24px}#stage[data-fit^=tab] .c-alert.slim .c-act{padding:0 14px;font-size:17px}
+
+[data-fit^=tab] .c-ros{grid-template-columns:repeat(2,112px);border:0;padding:0;align-content:stretch}[data-fit^=tab] .c-rd{justify-content:center;border:1px solid var(--ln2);margin:0 0 -1px -1px}[data-fit^=tab] .c-rd+.c-rd{border-left:1px solid var(--ln2)}#stage[data-fit^=tab] .c-pow>.c-cols{gap:10px}#stage[data-fit^=tab] .c-pow>.c-b{width:112px;font-size:15px}
