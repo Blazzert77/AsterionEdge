@@ -4,8 +4,8 @@ La version 0.3.4 devinait l’état du vaisseau. Celle-ci lit les vraies donnée
 
 Portes, leurres, lumières, modes et puissance ont été essayés dans le jeu. Les pages Minage et Salvage et la tablette ont été testées en simulation : si quelque chose cloche, dis-le dans les [issues](https://github.com/Blazzert77/AsterionEdge/issues).
 
-## Problèmes connus, corrigés dans la prochaine version
-- **Verrouiller ou déverrouiller les portes** ne marche pas encore : le bouton affiche « SANS EFFET EN JEU ». L’état affiché, lui, est le bon.
+## Problèmes connus
+- **Verrouiller ou déverrouiller les portes** demande de charger le profil de touches Asterion (voir plus bas). Sans lui, le bouton affiche « SANS EFFET EN JEU ».
 - Pendant un voyage quantum, les moteurs peuvent être annoncés en état critique à tort.
 
 ## Nouveau cockpit, vraies données
