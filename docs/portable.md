@@ -10,6 +10,4 @@ Le runtime .NET est inclus. Les paramètres portables sont sauvegardés dans `da
 
 **Simulation.cmd** permet un essai sans envoyer de touches au jeu. Quittez le Companion avant de passer de la simulation au mode normal.
 
-Dans **Réglages → Commandes & raccourcis**, associez les commandes marquées À CONFIGURER aux raccourcis affectés dans Star Citizen, par exemple `kb1_lalt+n`. Les 42 commandes supplémentaires n’ont pas de touches inventées par défaut.
-
-Le contexte automatique et les couleurs constructeur dépendent des événements reconnus dans Game.log. Les tests automatisés utilisent la simulation ; la validation en jeu et l’import iCUE restent à effectuer sur votre matériel.
+Pour les touches et la tablette, suis le [guide d’installation](setup.md) à partir de l’étape 2. Cette version portable n’est pas publiée avec les versions : elle sert au développement.

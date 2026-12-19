@@ -1,6 +1,13 @@
-# Asterion Edge v0.4.0-beta.8 — Minage, salvage et tablette
+# Nouveautés de la version 0.4.0
 
-Portes, leurres et profil de touches sont validés dans Star Citizen. Le reste a été testé en simulation, pas encore dans le jeu ni sur une vraie tablette.
+La version 0.3.4 devinait l’état du vaisseau. Celle-ci lit les vraies données que Star Citizen 5.0 envoie.
+
+Portes, leurres, lumières, modes et puissance ont été essayés dans le jeu. Les pages Minage et Salvage, le verrouillage des portes et la tablette ont été testés en simulation : si quelque chose cloche, dis-le dans les [issues](https://github.com/Blazzert77/AsterionEdge/issues).
+
+## Nouveau cockpit, vraies données
+- Boucliers par face, état global, carburant, quantum, boost, portes, verrous, train, lumières et composants en direct.
+- Alertes missile, attaque et panne. Elles ne couvrent pas les commandes et se ferment d’un doigt.
+- Pages Combat, Composants et Missions. La page change toute seule selon la situation.
 
 ## Minage, salvage, pilotage
 - Hauteur du sol, vitesse de montée ou de descente, gravité et mode du siège sur ces trois pages.
@@ -12,16 +19,13 @@ Portes, leurres et profil de touches sont validés dans Star Citizen. Le reste a
 - Combat : tir panique de leurres et groupe d’armes actif. Ping du serveur en haut. Alerte de surdose à pied.
 - Un bouton qui ne change rien dans le jeu affiche « SANS EFFET EN JEU ».
 
-## Corrigé
-- Le profil de touches remplaçait deux raccourcis d’origine : Alt + clic gauche (fracture / extraction) et Alt + clic droit (axe de salvage). Ils sont rétablis au prochain chargement du profil.
-
 ## Nouveau : tablette Android et iPad
-Même cockpit, mise en page dédiée, en paysage ou en portrait. Connexion par QR code, sur le même Wi-Fi que le PC. Voir le [guide tablette](tablette.md).
+Même cockpit, mise en page dédiée, en paysage ou en portrait. Connexion par QR code, sur le même Wi-Fi que le PC. Voir le [guide tablette](https://github.com/Blazzert77/AsterionEdge/blob/main/docs/tablette.md).
 
 ## Vaisseau
 - **Leurres** : reste appuyé pour en charger plusieurs, ils partent quand tu relâches.
 - **Mode NAV** : leurres et brouilleurs disparaissent, puisque le jeu les coupe. Carte, caméra et mode prennent leur place.
-- **Verrouillage des portes** : le jeu ignore sa commande « basculer ». Asterion utilise « verrouiller » et « déverrouiller ». Le profil de touches est à recharger une fois. Si le jeu ne réagit pas, le bouton le dit.
+- **Verrouillage des portes** : le jeu ignore sa commande « basculer ». Asterion utilise « verrouiller » et « déverrouiller ». Si le jeu ne réagit pas, le bouton le dit.
 
 ## Des touches pour tout, sans perdre les tiennes
 Sur la version du jeu testée, l’API officielle a refusé toutes les commandes. Celles qui marchaient passaient par leur touche clavier ; portes, verrous et émotes n’en ont aucune par défaut.
@@ -35,16 +39,14 @@ Sur la version du jeu testée, l’API officielle a refusé toutes les commandes
 - Bandeau d’air permanent : vert respirable, orange respirable avec un danger, rouge non respirable.
 - Message de 8 secondes dans la barre du haut quand l’air change : température à partir de 45 °C, froid à partir de −20 °C, radiations. Il ne couvre aucun bouton et se ferme en le touchant.
 
-## Changé
-- **Puissance** : plus de niveaux affichés, le jeu ne les envoie pas. À la place, l’état réel allumé ou éteint, à toucher pour basculer armes, moteurs et boucliers.
+## Puissance et armes
+- Puissance : armes, moteurs et boucliers s’allument ou s’éteignent au doigt, avec + et −.
 - Armes : le vrai modèle, regroupé quand il y en a plusieurs. « À VÉRIFIER » indique le mode NAV ou l’alimentation coupée.
-- FPS jeu et FPS serveur séparés.
-- « VOIR MES COMPOSANTS » ferme aussi l’alerte.
-- « Écran du jeu » retiré.
+- FPS du jeu, FPS du serveur et ping en haut.
 
 ## Ce que Star Citizen n’envoie pas
-« Réparer tout » n’accepte aucune touche clavier et n’est pas proposé par l’API : le bouton est retiré.
+Rien de tout ça n’est donc affiché :
+- puissance du laser, qualité et charge du rocher, remplissage de la soute ;
+- dégâts par partie, coque et blindage séparés, incendies, emplacement des armes, niveaux d’énergie.
 
-Minage et salvage : puissance du laser, qualité et charge du rocher, remplissage de la soute.
-
-Dégâts par partie (nez, ailes, propulseurs), coque et blindage séparés, incendies, emplacement des armes, niveaux d’énergie. Rien de tout ça n’est affiché. Le pourcentage au centre est l’état global du vaisseau.
+« Réparer tout » n’a ni touche ni commande officielle. Le pourcentage au centre est l’état global du vaisseau.

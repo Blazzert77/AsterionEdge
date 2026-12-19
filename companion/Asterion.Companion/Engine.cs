@@ -12,7 +12,7 @@ public sealed class Engine : IDisposable
     public readonly object Gate=new();
     public readonly List<ActionSpec> Actions;
     readonly Dictionary<string,DefaultBindingSpec> defaultBindings;
-    public const string CurrentVersion = "0.4.0-beta.8";
+    public const string CurrentVersion = "0.4.0";
     readonly ContextMachine machine=new();
     readonly CommandFeedback feedback=new();
     readonly LogTail tail=new();

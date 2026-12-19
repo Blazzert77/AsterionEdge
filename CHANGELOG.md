@@ -1,14 +1,6 @@
-# 0.4.0-beta.8 — Minage, salvage et tablette
+# 0.4.0 — Vraies données du jeu, Xeneon et tablette
 
-Pages Minage, Salvage et Pilotage refaites, raccourcis d’origine rétablis. Application Android et version iPad, connexion par QR code, charge des leurres, leurres masqués en NAV, verrouillage des portes. Voir [les notes](docs/release-0.4.0-beta.8.md).
-
-# 0.4.0-beta.2 — Corrigé après le premier vol
-
-L’écran passe seul du cockpit à « À pied », avec le bandeau air respirable. Focus rendu au jeu avant chaque commande, relais clavier, voyants expliqués, puissance défilante et réglable au doigt, onglets Composants, Missions et Mon vaisseau, FPS jeu et serveur. Voir [les notes](docs/release-0.4.0-beta.2.md).
-
-# 0.4.0-beta.1 — Vraies données du jeu
-
-Télémétrie officielle de Star Citizen 5.0, commandes officielles, nouveau cockpit, alertes. Lanceur BUILD_AND_INSTALL réparé (il cherchait l’installateur 0.3.3). Voir [les notes](docs/release-0.4.0-beta.1.md).
+Télémétrie officielle de Star Citizen 5.0, nouveau cockpit, alertes, pages Combat, Minage, Salvage et Pilotage, application Android et version iPad, profil de touches automatique. Voir [les notes](docs/release-0.4.0.md).
 
 # 0.3.4 — Nouvelle interface cockpit
 

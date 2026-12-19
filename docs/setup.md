@@ -1,33 +1,64 @@
-# Installation et utilisation — Asterion Edge v0.3.0
+# Installer et utiliser Asterion Edge
 
-## Installation
+Il faut un PC sous Windows 10 ou 11 (64 bits), Star Citizen 5.0, et un Corsair Xeneon Edge (avec iCUE) ou une tablette. Rien d’autre à installer.
 
-1. Lancer `AsterionEdge-Setup-v0.3.0.exe`.
-2. Le Companion est installé dans `%LOCALAPPDATA%\Programs\AsterionEdge`.
-3. Asterion démarre avec Windows et reste dans la zone de notification.
-4. Importer le fichier `.icuewidget` dans iCUE puis l'ajouter au XENEON EDGE.
-5. Lancer Star Citizen : la liaison locale se fait automatiquement.
+## 1. Installer
 
-## Bindings
+1. Télécharge `AsterionEdge-Setup` sur la [page des versions](https://github.com/Blazzert77/AsterionEdge/releases/latest) et lance-le.
+2. Windows peut afficher « Windows a protégé votre ordinateur », car l’installateur n’est pas signé : **Informations complémentaires**, puis **Exécuter quand même**.
+3. Coche ce que tu as : **XENEON EDGE**, **tablette**, ou les deux.
 
-Asterion cherche un export `layout_asterion_exported.xml`, puis le profil `actionmaps.xml`. Pour obtenir un export complet :
+Asterion tourne ensuite près de l’horloge et démarre avec Windows.
 
-`pp_rebindkeys export all asterion`
+**Tu avais déjà une version ?** Installe par-dessus, tes réglages restent. Sur Xeneon, retire l’ancien widget dans iCUE et remets le nouveau.
 
-Les actions sans binding restent visibles mais désactivées. Les boucliers directionnels utilisent les action IDs Star Citizen vérifiés ; Asterion n'invente jamais une touche absente du profil.
+## 2. Afficher le cockpit
 
-## Connexion locale
+- **Xeneon Edge** : à la fin de l’installation, accepte l’import du widget dans iCUE, puis ajoute « Asterion Edge » sur ton écran. Si tu as raté l’étape : menu Démarrer > Asterion Edge > **Importer le widget iCUE**.
+- **Tablette Android ou iPad** : la page du QR code s’ouvre toute seule. Suis le [guide tablette](https://github.com/Blazzert77/AsterionEdge/blob/main/docs/tablette.md).
 
-Le widget utilise `ws://127.0.0.1:32147/events`. Le Companion n'écoute que sur loopback, jamais sur le LAN ou Internet.
+## 3. Régler le jeu (une seule fois)
 
-## Sécurité
+### Activer la télémétrie
 
-Éjection et autodestruction exigent un maintien. En dehors du mode simulation, Asterion n'envoie des touches que lorsque Star Citizen est au premier plan.
+Sans elle, le cockpit ne reçoit aucune donnée. Dans le jeu : **Options > Comms, FOIP, VR & Head Tracking**, tout en bas, mets **Game Telemetry** et **Game Telemetry Actions** sur **Yes**.
 
-## Dépannage
+### Charger les touches
 
-- **Companion déconnecté** : vérifier l'icône Asterion dans la zone de notification.
-- **NON LIÉ** : exporter les bindings ou définir un override manuel.
-- **Contexte inconnu** : utiliser temporairement À pied / Vol.
-- **Windows refused input** : vérifier que Star Citizen et Asterion utilisent un niveau de privilèges compatible.
+Certaines commandes n’ont aucune touche par défaut, comme les portes et les verrous. Asterion prépare un profil avec **tes touches actuelles**, plus une touche libre pour chacune de ces commandes.
 
+1. Lance Star Citizen une première fois avec Asterion ouvert.
+2. Dans le jeu : **Options > Keybindings > Advanced Controls Customization > Control Profiles**.
+3. Choisis **Asterion**, coche le clavier, puis charge.
+
+Si « Asterion » n’est pas dans la liste, relance le jeu. Tes fichiers ne sont pas modifiés par Asterion, et une copie de tes touches est gardée dans `%LocalAppData%\AsterionEdge\sauvegarde-touches`.
+
+## 4. Jouer
+
+Le cockpit s’affiche quand tu montes dans un vaisseau, et passe « À pied » quand tu en sors.
+
+| Page | À quoi elle sert |
+|---|---|
+| Vol | Commandes courantes : portes, verrous, train, lumières, SCM / NAV |
+| Combat | Boucliers, armes, leurres, brouilleurs, puissance |
+| Composants | Ce qui est en panne ou endommagé |
+| Missions | Contrat suivi et missions de la session |
+| Minage, Salvage | Modes, modules, hauteur du sol, puissance |
+| Pilotage | Aides au vol, atterrissage auto, amarrage, cargo |
+
+- **MAINTENIR** : reste appuyé. C’est le cas pour l’éjection, l’autodestruction et le largage des volatils.
+- **Leurre** : reste appuyé pour en charger plusieurs, ils partent quand tu relâches.
+- **AUTO** : la page change toute seule selon la situation.
+
+## En cas de problème
+
+- **Rien ne s’affiche** : vérifie que l’icône Asterion est près de l’horloge, sinon relance-le depuis le menu Démarrer.
+- **Le cockpit reste vide** : vérifie que la télémétrie est activée (étape 3).
+- **Un bouton ne fait rien** : recharge le profil de touches (étape 3). Star Citizen doit être la fenêtre active.
+- **« SANS EFFET EN JEU »** : la touche est partie, mais le jeu n’a rien changé. Ton vaisseau n’a peut-être pas cette fonction.
+- **Star Citizen est lancé en administrateur** : lance aussi Asterion en administrateur, sinon Windows bloque les touches.
+- **Autre chose** : ouvre une [demande sur GitHub](https://github.com/Blazzert77/AsterionEdge/issues).
+
+## Tes données
+
+Tout reste sur ton PC, et sur tes tablettes si tu les actives. Rien n’est envoyé sur Internet. Pour désinstaller : menu Démarrer > Asterion Edge > Désinstaller.
