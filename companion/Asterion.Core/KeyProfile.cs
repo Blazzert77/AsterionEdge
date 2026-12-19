@@ -15,6 +15,8 @@ public static class KeyProfile
         "limiter","gsafe","esp","gravity","proximity","salvagesizeUp","salvagesizeDown","salvagedisintegrate","panic"];
     // Earlier betas gave these a key although the game already has one on the mouse. The game's own shortcut is put back; null = simply forgotten.
     static readonly Dictionary<string,string?> Restore=new(){["v_toggle_mining_laser_type"]="kb1_lalt+mouse1",["v_salvage_toggle_beam_spacing_axis"]="kb1_lalt+mouse2",["v_salvage_cycle_modifiers_focused"]=null};
+    /// <summary>The player's keys still hold a shortcut that an earlier Asterion profile replaced: the new profile has to be loaded once more.</summary>
+    public static bool Outdated(string? playerXml)=>playerXml!=null&&Restore.Keys.Any(a=>System.Text.RegularExpressions.Regex.IsMatch(playerXml,$"name=\"{a}\">\\s*<rebind input=\"kb1_r(ctrl|alt)\\+np_"));
     static readonly string[] Pad=["np_1","np_2","np_3","np_4","np_5","np_6","np_7","np_8","np_9","np_0","np_add","np_subtract","np_multiply","np_divide","np_period","np_enter"];
     public static IEnumerable<string> Pool=>new[]{"rctrl","ralt"}.SelectMany(m=>Pad.Select(k=>$"kb1_{m}+{k}"));
     public static string Build(string? playerXml,IEnumerable<(string Map,string Action)> missing,IEnumerable<string> taken)

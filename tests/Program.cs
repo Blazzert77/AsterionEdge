@@ -91,6 +91,7 @@ Test("Key profile: keeps every player binding, adds free keys only, never a take
  // Earlier betas took the place of two shortcuts of the game: they come back, a key chosen by the player stays.
  string fixedUp=KeyProfile.Build("<ActionMaps><actionmap name='spaceship_mining'><action name='v_toggle_mining_laser_type'><rebind input='kb1_ralt+np_3'/></action></actionmap><actionmap name='spaceship_salvage'><action name='v_salvage_cycle_modifiers_focused'><rebind input='kb1_ralt+np_4'/></action><action name='v_salvage_toggle_beam_spacing_axis'><rebind input='kb1_f5'/></action></actionmap></ActionMaps>",[],[]);
  Assert(fixedUp.Contains("kb1_lalt+mouse1")&&!fixedUp.Contains("np_")&&!fixedUp.Contains("cycle_modifiers")&&fixedUp.Contains("kb1_f5"));
+ Assert(KeyProfile.Outdated("<action name=\"v_toggle_mining_laser_type\">\n <rebind input=\"kb1_ralt+np_3\"/>")&&!KeyProfile.Outdated(fixedUp.Replace("\r","")));
  try{KeyProfile.Build("<!DOCTYPE a [<!ENTITY x SYSTEM 'file:///s'>]><ActionMaps/>",want,[]);throw new Exception("DTD accepted");}catch(XmlException){}});
 Test("Every button of the cockpit has a key",()=>{
  string root=Path.GetDirectoryName(args[0])!,js=File.ReadAllText(Path.Combine(root,"..","widget","cockpit.js"));string grids=js[js.IndexOf("const GRIDS=")..js.IndexOf("const NAMES=")];

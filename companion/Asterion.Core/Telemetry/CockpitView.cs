@@ -30,7 +30,7 @@ public static class CockpitView
             lastShip=foot?lastShip:null,missions=missions?.Select(m=>new{m.Id,m.Title,m.State,m.Objective,m.Started}).ToArray()??[],
             ship=v==null?null:new{
                 name=v.Name!=""?v.Name:v.ClassName,maker=v.Manufacturer,ground=v.Type is 2 or 3,landed=v.Landed,speed=F(v.Speed,0),peak=F(Math.Max(peakSpeed,v.Speed),0),
-                altitude=v.Altitude is {} alt?(double?)F(alt,0):null,radar=F(v.RadarAltitude,0),climb=F(v.VerticalSpeed,0),cls=v.ClassName,group=w?.Group,heading=F(v.Heading,0),g=v.GForce==null?(double?)null:F(v.GForce.Current),
+                altitude=v.Altitude is {} alt?(double?)F(alt,0):null,radar=F(v.RadarAltitude,0),climb=F(v.VerticalSpeed,0),cls=v.ClassName,air=v.HasFlight?(double?)F(v.AirDensity??0,3):null,group=w?.Group,heading=F(v.Heading,0),g=v.GForce==null?(double?)null:F(v.GForce.Current),
                 hydrogen=v.HasFlight?R(v.Hydrogen):null,quantumFuel=R(v.QuantumFuel),boost=R(v.Boost),boostCritical=v.BoostCritical,
                 health=R(v.Health),faces=v.ShieldFaces.Select(x=>R(x)??0).ToArray(),shield=R(v.ShieldLevel),
                 lamps=v.Lamps==null?null:Lamps.Ids.ToDictionary(id=>id,id=>Lamps.Severity(v.Lamps[id])>0&&CockpitLogic.NormalInTravel(v,id)?"travel":v.Lamps[id] switch{Lamp.Unknown=>"unknown",Lamp.Off=>"off",Lamp.Nominal=>"ok",Lamp.MinorFlashing or Lamp.MinorOn=>"minor",_=>"major"}),
@@ -84,7 +84,7 @@ public static class DemoFrames
             Power=new(){Powerplants=true,Engines=true,Weapons=true,Coolers=true,LifeSupport=true,Gravity=true,Sensors=true,ShieldGenerators=true,ShieldEmitters=true},
             ShieldLevel=hurt?.5f:1,ShieldFaces=hurt?[.71f,.02f,.44f,.9f]:[1,1,1,1],Health=hurt?.83f:1,Mode=scenario=="QUANTUM"?MasterMode.Nav:MasterMode.Scm,ModeReady=true,HasFlight=true,Gear=Deploy.Retracted,Vtol=Deploy.Retracted,
             Coupled=new(true,true),Esp=new(true,true),Gravity=new(true,true),GSafe=new(true,true),SpeedLimiter=new(true,false),Proximity=new(true,true),
-            Speed=hurt?218:164,Hydrogen=hurt?.61f:.78f,QuantumFuel=scenario=="QUANTUM"?.52f:.64f,Altitude=12400,RadarAltitude=11800,VerticalSpeed=-4,Heading=274,GForce=new(hurt?6.2f:1.1f,8),Boost=hurt?.22f:1,
+            Speed=hurt?218:164,Hydrogen=hurt?.61f:.78f,QuantumFuel=scenario=="QUANTUM"?.52f:.64f,Altitude=12400,AirDensity=.12f,RadarAltitude=11800,VerticalSpeed=-4,Heading=274,GForce=new(hurt?6.2f:1.1f,8),Boost=hurt?.22f:1,
             Quantum=new(){State=scenario=="QUANTUM"?QuantumState.Traveling:QuantumState.Idle,Destination=scenario=="QUANTUM"?"Port Tressler":null,EtaSeconds=scenario=="QUANTUM"?102:null,RemainingMeters=scenario=="QUANTUM"?18.6e9:null}};
         f.Weapons=new(){Decoys=hurt?22:24,Noises=hurt?7:8,Items=[new("CF-337 Panther",true,true),new("CF-337 Panther",true,true),new("CF-227 Badger",true,true),new("CF-227 Badger",!hurt,!hurt)]};
         return f;

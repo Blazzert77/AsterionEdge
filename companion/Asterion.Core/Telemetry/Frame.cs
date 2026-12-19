@@ -42,7 +42,7 @@ public sealed class Vehicle
     // Flight
     public bool HasFlight,Landed,LightAmplification;public Deploy? Gear,Vtol,Transformation;
     public Toggle? Coupled,Esp,Gravity,GSafe,SpeedLimiter,Proximity;
-    public float Speed,Hydrogen,RadarAltitude,VerticalSpeed,Heading;public float? QuantumFuel,Altitude;public Gauge? GForce;
+    public float Speed,Hydrogen,RadarAltitude,VerticalSpeed,Heading;public float? QuantumFuel,Altitude,AirDensity;public Gauge? GForce;
     public bool BoostEngaged,BoostCritical;public float? Boost;
 }
 public sealed class Weapons

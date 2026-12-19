@@ -64,7 +64,7 @@ public static class FrameDecoder
                 {
                     case 1:v.Speed=i.Float();break;case 2:v.Hydrogen=i.Float();break;case 3:v.QuantumFuel=i.Float();break;case 4:v.GForce=ReadGauge(i.Message());break;
                     case 5:{var b=i.Message();v.Boost=0;while(b.Next())switch(b.Field){case 1:v.BoostEngaged=b.Bool();break;case 3:v.Boost=b.Float();break;case 4:v.BoostCritical=b.Bool();break;default:b.Skip();break;}break;}
-                    case 6:v.Altitude=i.Float();break;case 7:v.RadarAltitude=i.Float();break;case 8:v.VerticalSpeed=i.Float();break;case 10:v.Heading=i.Float();break;default:i.Skip();break;
+                    case 6:v.Altitude=i.Float();break;case 7:v.RadarAltitude=i.Float();break;case 8:v.VerticalSpeed=i.Float();break;case 9:v.AirDensity=i.Float();break;case 10:v.Heading=i.Float();break;default:i.Skip();break;
                 }break;}
             default:r.Skip();break;
         }

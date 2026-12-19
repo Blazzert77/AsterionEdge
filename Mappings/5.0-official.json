@@ -30,6 +30,7 @@
   "mobiglas": "mobiglas",
   "starmap": "v_starmap",
   "helmet": "toggleEquipHelmet",
+  "helmetstow": "toggleAttachHelmet",
   "wipe": "visor_wipe",
   "flashlight": "toggle_flashlight",
   "inventory": "pc_pit_inventory",

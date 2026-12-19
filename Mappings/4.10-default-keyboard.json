@@ -339,6 +339,20 @@
    "evidence": "Star Citizen defaultProfile.xml, 4.10/5.0 action names"
   },
   {
+   "id": "helmetstow",
+   "map": "player",
+   "action": "toggleAttachHelmet",
+   "input": "kb1_lalt+h",
+   "evidence": "Star Citizen defaultProfile.xml, 4.10/5.0 action names"
+  },
+  {
+   "id": "inventory",
+   "map": "player_choice",
+   "action": "pc_pit_inventory",
+   "input": "kb1_i",
+   "evidence": "Star Citizen defaultProfile.xml, 4.10/5.0 action names"
+  },
+  {
    "id": "helmet",
    "map": "player",
    "action": "toggleEquipHelmet",

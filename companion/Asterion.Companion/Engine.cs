@@ -190,10 +190,11 @@ public sealed class Engine : IDisposable
     {
         keysReady=false;missingKeys=0;
         if(string.IsNullOrWhiteSpace(Config.StarCitizenPath)||!Directory.Exists(BranchPath)||BindingError!=""&&File.Exists(Profile))return;
-        var missing=MissingKeys();missingKeys=missing.Length;if(missing.Length==0)return;
+        var missing=MissingKeys();
         try
         {
             string? own=File.Exists(Profile)?File.ReadAllText(Profile):null;
+            missingKeys=missing.Length+(KeyProfile.Outdated(own)?1:0);if(missingKeys==0)return;
             string xml=KeyProfile.Build(own,missing.Select(a=>(GameMap(a),a.Action)),defaultBindings.Values.Select(d=>d.Input));
             string folder=Path.Combine(BranchPath,"USER","Client","0","Controls","Mappings"),file=Path.Combine(folder,KeyProfile.FileName);
             if(!File.Exists(file)||File.ReadAllText(file)!=xml)
@@ -309,7 +310,7 @@ public sealed class Engine : IDisposable
             ActionSpec spec; (string Input,int Press,string Source) b; bool sim;
             lock(Gate) { spec=Actions.SingleOrDefault(a=>a.Id==id)??throw new ArgumentException("Unknown action"); b=Resolve(spec);sim=Simulation;
                 // The game ignores its own "toggle locks" order: use the order for the wanted state, as soon as the current one is known.
-                if(id=="doorlocks"&&shown?.Vehicle?.DoorsLocked is {} locked&&Actions.FirstOrDefault(a=>a.Id==(locked?"doorunlock":"doorlock")) is {} exact&&Resolve(exact) is {Input:not ""} key){spec=exact;b=key;} }
+                if(id=="doorlocks"&&shown?.Vehicle?.DoorsLocked is {} locked&&Actions.FirstOrDefault(a=>a.Id==(locked?"doorunlock":"doorlock")) is {} exact){spec=exact;b=Resolve(exact);} }
             if(sim) { int shots=1;if(release!=null){long from=Environment.TickCount64;await Task.WhenAny(release,Task.Delay(5000));shots+=(int)((Environment.TickCount64-from)/400);}lock(Gate){for(int i=0;i<shots;i++)if(demo!=null)DemoFrames.Press(demo,id);feedback.Sent(id);Add("Test command: "+spec.Label,"SIMULATION · NO INPUT");}Changed?.Invoke();CockpitChanged?.Invoke();return; }
             // The game refuses orders while another window is active, and touching the XENEON EDGE activates iCUE: give it the focus back first.
             bool focused=!Config.RestoreFocusFromIcue||await WindowsInput.FocusGame();

@@ -841,11 +841,11 @@
    "id": "helmetstow",
    "label": "Ranger le casque",
    "page": "FPS",
-   "map": "",
-   "action": "",
+   "map": "player",
+   "action": "toggleAttachHelmet",
    "dangerous": false,
    "pressMs": 90,
-   "evidence": "Manual binding required; configure the shortcut assigned in your game settings"
+   "evidence": "Star Citizen defaultProfile.xml, 4.10/5.0 action names"
   },
   {
    "id": "melee",
