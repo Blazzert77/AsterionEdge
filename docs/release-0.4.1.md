@@ -9,6 +9,8 @@
 
 **Recharge une fois le profil Asterion dans le jeu** (Options > Keybindings > Advanced Controls Customization > Control Profiles).
 
+Testée en simulation, pas encore en jeu. Si les verrous ou le voyage quantum posent problème, dis-le dans les [issues](https://github.com/Blazzert77/AsterionEdge/issues).
+
 ## Pas possible
 Couper la survie, le radar, le quantum, la gravité ou le refroidissement depuis le cockpit : Star Citizen n’a ni touche ni commande pour ça. Armes, moteurs et boucliers se coupent dans la page Composants.
 
