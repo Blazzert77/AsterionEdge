@@ -70,7 +70,7 @@ public sealed class TelemetryClient(Func<string?> passphrase,Func<bool> wanted,i
     public event Action<string>? Failed;
     void Fail(Exception e)
     {
-        string text=e is GrpcException g?$"gRPC {g.Status} {g.Message}":e.GetType().Name+" "+(e.GetBaseException() is System.Net.Sockets.SocketException s?s.SocketErrorCode.ToString():e.Message);
+        string text=e is OperationCanceledException?"pas de réponse du jeu":e is GrpcException g?$"gRPC {g.Status} {g.Message}":e.GetType().Name+" "+(e.GetBaseException() is System.Net.Sockets.SocketException s?s.SocketErrorCode.ToString():e.Message);
         if(text==lastError)return;lastError=text;Failed?.Invoke(text);
     }
     public long? SinceLastFrame=>Interlocked.Read(ref lastFrame) is var t&&t==0?null:Environment.TickCount64-t;

@@ -34,4 +34,4 @@ Write-Host "--- $($j.Name)"; ($text -split "`r`n" | Select-Object -First 62) | F
 if($text -match 'phrase-de-test' -or $text.Contains($c.token) -or $text -match "Users\\$env:USERNAME\\"){ throw 'The journal holds private data' }
 if($text -notmatch 'Mes jeux bizarres'){ throw 'Game folder not found' }; Write-Host 'OK journal clean, unusual folder found'
 Stop-Process $game -Force; $s=WaitFor { param($s) -not $s.autoShow.visible } 'window closed after the game'; Write-Host 'OK window closed after the game'
-Get-Process SC-Xeneon-Companion | Stop-Process -Force; Remove-Item $data -Recurse -Force
+Get-Process SC-Xeneon-Companion,msedgewebview2 -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 3; Remove-Item $data -Recurse -Force -ErrorAction SilentlyContinue; exit 0

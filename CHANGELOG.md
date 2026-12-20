@@ -1,6 +1,6 @@
-# 0.4.4 — Mise à jour depuis les Réglages
+# 0.4.4 — Réglages refaits, journal, cockpit automatique
 
-Le bouton des Réglages installe la mise à jour au lieu d’ouvrir GitHub. Voir [les notes](docs/release-0.4.4.md).
+Une seule page de réglages avec des couleurs qui marchent, un journal à envoyer en cas de souci, et le cockpit qui s’affiche avec Star Citizen. Voir [les notes](docs/release-0.4.4.md).
 
 # 0.4.3 — Missile en mode NAV
 

@@ -52,6 +52,8 @@ Le cockpit s’affiche quand tu montes dans un vaisseau, et passe « À pied » 
 - **Leurre** : reste appuyé pour en charger plusieurs, ils partent quand tu relâches.
 - **AUTO** : la page change toute seule selon la situation.
 
+**Afficher le cockpit tout seul** : Réglages > « Afficher avec Star Citizen ». Le cockpit s’ouvre par-dessus iCUE au lancement du jeu et disparaît à sa fermeture.
+
 ## En cas de problème
 
 - **Rien ne s’affiche** : vérifie que l’icône Asterion est près de l’horloge, sinon relance-le depuis le menu Démarrer.
@@ -60,6 +62,7 @@ Le cockpit s’affiche quand tu montes dans un vaisseau, et passe « À pied » 
 - **Un bouton ne fait rien** : recharge le profil de touches (étape 3). Star Citizen doit être la fenêtre active.
 - **« SANS EFFET EN JEU »** : la touche est partie, mais le jeu n’a rien changé. Ton vaisseau n’a peut-être pas cette fonction.
 - **Star Citizen est lancé en administrateur** : lance aussi Asterion en administrateur, sinon Windows bloque les touches.
+- **Toujours bloqué** : Réglages > **Créer le journal**, ou clic droit sur l’icône Asterion > **Créer le journal à envoyer**. Le fichier arrive sur le Bureau, sans mot de passe ni clé.
 - **Autre chose** : ouvre une [demande sur GitHub](https://github.com/Blazzert77/AsterionEdge/issues).
 
 ## Tes données
