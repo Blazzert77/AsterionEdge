@@ -10,7 +10,8 @@
 - L’option est coupée au départ. Elle se trouve dans les Réglages du cockpit.
 
 ## Un journal en cas de souci
-- **Réglages > Créer le journal** : un fichier arrive sur le Bureau du PC, à envoyer à la personne qui t’aide. Il indique d’abord ce qui semble bloquer.
+- **Réglages > Créer le journal**, puis **Ouvrir le dossier** : envoie le fichier à la personne qui t’aide. Il indique d’abord ce qui semble bloquer.
+- Il est rangé dans le dossier d’Asterion : `%LocalAppData%\AsterionEdge\journaux`. Seuls les 5 derniers sont gardés.
 - Il ne contient ni mot de passe, ni clé, ni ton nom Windows.
 
 ## Corrigé

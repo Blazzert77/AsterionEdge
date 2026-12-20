@@ -97,16 +97,30 @@ public static partial class Journal
         List<string?> secrets=[c.Token,c.TelemetryPassphrase,Passphrase.Find(branch),..c.Tablets.SelectMany(x=>new[]{x.Secret,x.Id})];
         return Clean(head.ToString()+b,secrets).Replace("\r\n","\n").Replace("\n","\r\n");
     }
-    /// <summary>On the desktop, where the player finds it; next to the settings if Windows refuses.</summary>
-    public static (string File,bool Desktop) Write(Engine engine)
+    /// <summary>In Asterion's own folder, never on the desktop. The last five are kept.</summary>
+    public static string Folder=>Path.Combine(Config.DataDir,"journaux");
+    /// <summary>The same folder, written so that it can be pasted in Windows + R and does not show the Windows name.</summary>
+    public static string ShortFolder
     {
-        string text=Build(engine),desktop=Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
-        string name=$"Asterion-journal-{Engine.CurrentVersion}-{DateTime.Now:yyyy-MM-dd-HHmm}.txt";
-        foreach(string folder in new[]{desktop,Config.DataDir})
+        get{string local=Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);return local!=""&&Folder.StartsWith(local,StringComparison.OrdinalIgnoreCase)?"%LocalAppData%"+Folder[local.Length..]:Folder;}
+    }
+    public static string Write(Engine engine)
+    {
+        string text=Build(engine);
+        try
         {
-            if(string.IsNullOrEmpty(folder)||!Directory.Exists(folder))continue;
-            try{string file=Path.Combine(folder,name);File.WriteAllText(file,text,new UTF8Encoding(true));return(file,folder==desktop);}catch(Exception e) when(e is IOException or UnauthorizedAccessException){}
+            Directory.CreateDirectory(Folder);string file=Path.Combine(Folder,$"Asterion-journal-{Engine.CurrentVersion}-{DateTime.Now:yyyy-MM-dd-HHmmss}.txt");
+            File.WriteAllText(file,text,new UTF8Encoding(true));
+            foreach(var old in new DirectoryInfo(Folder).GetFiles("Asterion-journal-*.txt").OrderByDescending(f=>f.LastWriteTimeUtc).Skip(5))old.Delete();
+            return file;
         }
-        throw new InvalidOperationException("Impossible d’écrire le journal");
+        catch(Exception e) when(e is IOException or UnauthorizedAccessException){throw new InvalidOperationException("Impossible d’écrire le journal dans "+ShortFolder);}
+    }
+    public static void OpenFolder()
+    {
+        if(!OperatingSystem.IsWindows())return;
+        var last=Directory.Exists(Folder)?new DirectoryInfo(Folder).GetFiles("Asterion-journal-*.txt").OrderByDescending(f=>f.LastWriteTimeUtc).FirstOrDefault():null;
+        Directory.CreateDirectory(Folder);
+        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("explorer.exe",last==null?$"\"{Folder}\"":$"/select,\"{last.FullName}\""){UseShellExecute=false});
     }
 }

@@ -196,7 +196,8 @@ public sealed class Api(Engine engine)
                         case "look": engine.SetLook(id);break;
                         case "hello": engine.Hello((tablet?"tablette · ":"")+id);break;
                         case "pageError": engine.PageError(id);break;
-                        case "journal": info=Journal.Write(engine).Desktop?"bureau":"dossier";break;
+                        case "journal": Journal.Write(engine);info=Journal.ShortFolder;break;
+                        case "openJournal": Journal.OpenFolder();break;
                         case "checkUpdate": engine.CheckUpdateNow();break;
                         case "autoPage": engine.SetAutoPage(id=="1");break;
                         case "simulate": if(!engine.Simulation)throw new InvalidOperationException("Simulation inactive");engine.Simulate(id);break;

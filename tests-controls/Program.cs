@@ -119,6 +119,7 @@ Test("Journal: useful, without any secret",()=>{
  foreach(var s in new[]{"phrase secrète",engine.Config.Token,"a1b2c3d4","00112233445566778899aabbccddeeff"})Check(!text.Contains(s,StringComparison.OrdinalIgnoreCase),s);
  Check(Journal.Clean(@"C:\Users\Jean Dupont\AppData x 00112233445566778899aabbccddeeff v_weapon_countermeasure_decoy_launch",[])==@"C:\Users\[toi]\AppData x [retiré] v_weapon_countermeasure_decoy_launch");
  var options=string.Join("|",Journal.TelemetryOptions("<A><Attr name='GameTelemetryPassphrase' value='abc'/><Attr name='GameTelemetry' value='1'/><Attr name='Autre' value='2'/></A>"));Check(options.Contains("présente")&&options.Contains("GameTelemetry = 1")&&!options.Contains("abc")&&!options.Contains("Autre"),options);
+ for(int i=0;i<7;i++)File.WriteAllText(Path.Combine(Directory.CreateDirectory(Journal.Folder).FullName,$"Asterion-journal-old{i}.txt"),"");string written=Journal.Write(engine);Check(File.Exists(written)&&written.StartsWith(Config.DataDir)&&Directory.GetFiles(Journal.Folder).Length==5,"five kept, in our folder");
  engine.Config.TelemetryPassphrase="";engine.Config.Tablets.Clear();
 });
 Test("Own colours are checked and saved together",()=>{engine.SetLook("{\"accent\":\"#FF00AA\",\"background\":\"#100008\",\"panel\":\"#300018\"}");Check(engine.Config is {Theme:"custom",Accent:"#FF00AA",Panel:"#300018"});try{engine.SetLook("{\"accent\":\"red\",\"background\":\"#100008\",\"panel\":\"#300018\"}");Check(false);}catch(ArgumentException){}engine.SetTheme("nebula");});

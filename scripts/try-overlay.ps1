@@ -29,7 +29,8 @@ $small=New-Object System.Drawing.Bitmap $bmp,([int]($b.Width*0.6)),([int]($b.Hei
 $t=[Convert]::ToBase64String($m.ToArray()); for($i=0;$i -lt $t.Length;$i+=3000){ Write-Host ("IMG "+$t.Substring($i,[Math]::Min(3000,$t.Length-$i))) }
 node -e "const w=new WebSocket('ws://127.0.0.1:32147/events');w.onopen=()=>w.send(JSON.stringify({type:'journal',requestId:'1'}));w.onmessage=e=>{const m=JSON.parse(e.data);if(m.type==='ack'){console.log(JSON.stringify(m));process.exit(m.ok?0:1);}};setTimeout(()=>process.exit(2),15000);"
 if($LASTEXITCODE -ne 0){ throw 'No journal' }
-$j=Get-Item "$([Environment]::GetFolderPath('Desktop'))\Asterion-journal-*.txt" | Select-Object -Last 1; $text=Get-Content $j.FullName -Raw
+if(Get-Item "$([Environment]::GetFolderPath('Desktop'))\Asterion*" -ErrorAction SilentlyContinue){ throw 'Something was written on the desktop' }
+$j=Get-Item "$data\journaux\Asterion-journal-*.txt" | Select-Object -Last 1; $text=Get-Content $j.FullName -Raw
 Write-Host "--- $($j.Name)"; ($text -split "`r`n" | Select-Object -First 62) | ForEach-Object { Write-Host "J $_" }
 if($text -match 'phrase-de-test' -or $text.Contains($c.token) -or $text -match "Users\\$env:USERNAME\\"){ throw 'The journal holds private data' }
 if($text -notmatch 'Mes jeux bizarres'){ throw 'Game folder not found' }; Write-Host 'OK journal clean, unusual folder found'

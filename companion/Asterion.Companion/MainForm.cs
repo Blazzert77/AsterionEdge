@@ -94,7 +94,7 @@ public sealed class MainForm : Form
             tray.ShowBalloonTip(1200,"Asterion Edge","Asterion reste actif en arrière-plan et se connectera automatiquement au XENEON EDGE.",ToolTipIcon.Info);
         }
     }
-    void MakeJournal(){try{var j=Journal.Write(engine);Process.Start(new ProcessStartInfo("explorer.exe",$"/select,\"{j.File}\""){UseShellExecute=false});}catch(Exception e) when(e is InvalidOperationException or System.ComponentModel.Win32Exception){MessageBox.Show(e.Message,"Asterion Edge");}}
+    void MakeJournal(){try{Journal.Write(engine);Journal.OpenFolder();}catch(Exception e) when(e is InvalidOperationException or System.ComponentModel.Win32Exception){MessageBox.Show(e.Message,"Asterion Edge");}}
     void RunUpdate(){try{engine.InstallUpdate();}catch(Exception e) when(e is InvalidOperationException or System.ComponentModel.Win32Exception){MessageBox.Show(e.Message,"Asterion Edge");}}
     void HideToTray(){Hide();ShowInTaskbar=false;}
     void ShowFromTray(){ShowInTaskbar=true;Show();WindowState=FormWindowState.Normal;Activate();RefreshStatus();}

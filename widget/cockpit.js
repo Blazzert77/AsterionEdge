@@ -267,8 +267,8 @@ const w=el('div','c-warn');on(()=>{const e=air();cls(w,'c-warn'+(e.level?' '+e.l
     });
   }
   let extra=[];
-  let setOpen=false,painting=false;
-  function settings(open){setOpen=open;painting=false;built='';refresh();}
+  let setOpen=false,painting=false,journalAt='';
+  function settings(open){setOpen=open;painting=false;journalAt='';built='';refresh();}
   // No key in the game for this order: the key profile explains how to add it.
   function noBinding(){if(state?.keys?.missing){keysOpen=true;refresh();}else toast('Aucune touche dans le jeu pour cette commande');}
   const THEMES=[['nebula','RSI','#00C8FA','#061019','#063044'],['tactical','Anvil','#B3C961','#07100D','#29351B'],['amber','Drake','#F4A449','#150D06','#42270C'],['solar','MISC','#E4CF39','#111205','#34330A'],['violet','Violet','#C669F0','#10061B','#321343'],['graphite','Graphite','#7FC8FF','#0C0F13','#151A20'],['minimal','Minimal','#A8C7E6','#0D1117','#141A20']];
@@ -305,9 +305,11 @@ const w=el('div','c-warn');on(()=>{const e=air();cls(w,'c-warn'+(e.level?' '+e.l
     const game=sec('c','Touches et tablette',add(el('div','s-line'),el('span','c-k','Touches du jeu'),keys),kb);
     if(!window.AsterionTablet){const tb=el('b'),tc=el('button','c-b','CONNECTER UNE TABLETTE');tc.onclick=()=>ok(link.send('openTablet').then(()=>toast('La page s’ouvre sur ton écran principal')));on(()=>{const t=state?.tablets;text(tb,t?.on&&t.known?t.known+(t.known>1?' connues':' connue'):'Aucune');});add(game,add(el('div','s-line'),el('span','c-k','Tablette'),tb),tc);}
     const ver=el('b'),vb=el('button','c-b');vb.onclick=()=>{if(state?.update?.available){settings(false);install();}else ok(link.send('checkUpdate').then(()=>toast('Recherche en cours…')));};on(()=>{const u=state?.update||{};text(ver,(u.current||'')+(u.available?'':u.checkedRemote&&!u.error?' · à jour':''));text(vb,u.available?'INSTALLER LA '+u.latest:'RECHERCHER UNE MISE À JOUR');vb.classList.toggle('go',!!u.available);});
-    const made=el('div','s-note','Un fichier avec tout ce qu’il faut pour trouver le problème. Sans mot de passe ni clé.'),jb=el('button','c-b','CRÉER LE JOURNAL');
-    jb.onclick=()=>{jb.disabled=true;link.send('journal','',15000).then(r=>{made.className='s-note ok';made.textContent=r.info==='bureau'?'C’est fait : le fichier « Asterion-journal » est sur le Bureau du PC. Envoie-le à la personne qui t’aide.':'C’est fait : le fichier est dans le dossier des réglages d’Asterion, sur le PC.';}).catch(e=>toast(e.message)).finally(()=>{jb.disabled=false;});};
-    const about=sec('d','Asterion Edge',add(el('div','s-line'),el('span','c-k','Version'),ver),vb,add(el('div','s-line'),el('span','c-k','Un souci ?')),made,jb);
+    const hint='Un fichier avec tout ce qu’il faut pour trouver le problème. Sans mot de passe ni clé.';
+    const made=el('div','s-note'),where=el('div','s-path'),jb=el('button','c-b','CRÉER LE JOURNAL'),jo=el('button','c-b','OUVRIR LE DOSSIER');
+    on(()=>{made.className='s-note'+(journalAt?' ok':'');text(made,journalAt?'Journal créé sur le PC, dans :':hint);text(where,journalAt);hide(where,!journalAt);hide(jo,!journalAt);});
+    jb.onclick=()=>{jb.disabled=true;link.send('journal','',15000).then(r=>{journalAt=r.info||'';refresh();}).catch(e=>toast(e.message)).finally(()=>{jb.disabled=false;});};jo.onclick=()=>ok(link.send('openJournal').then(()=>toast('Le dossier s’ouvre sur ton écran principal')));
+    const about=sec('d','Asterion Edge',add(el('div','s-line'),el('span','c-k','Version'),ver),vb,add(el('div','s-line'),el('span','c-k','Un souci ?')),made,where,add(el('div','s-two'),jb,jo));
     if(state?.simulation){const demo=el('div','s-demo');for(const [id,l] of [['BOARD_SHIP','Vol'],['MISSILE','Missile'],['ATTACK','Attaque'],['DAMAGE','Panne'],['COMBAT','Combat'],['QUANTUM','Quantum'],['ON_FOOT','À pied']]){const b=el('button','c-b',l);b.onclick=()=>ok(link.send('simulate',id).then(()=>settings(false)));demo.append(b);}add(about,el('div','c-k','Démo'),demo);}
     const back=el('button','c-tab s-back','← RETOUR AU COCKPIT');back.onclick=()=>settings(false);
     return add(main,add(el('div','s-head'),el('div','c-h','Réglages'),back),add(el('div','s-cols'),colours,auto,game,about));
