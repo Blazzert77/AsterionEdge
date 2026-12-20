@@ -15,7 +15,7 @@ public static partial class GameFolders
     /// <summary>Path of a running program. The anti-cheat refuses the usual way (Process.MainModule); Windows still gives the name with limited rights.</summary>
     public static string? ProcessPath(int pid)
     {
-        if(!OperatingSystem.IsWindows())return null;
+        if(!OperatingSystem.IsWindows()){using var p=System.Diagnostics.Process.GetProcessById(pid);return p.MainModule?.FileName;}
         IntPtr h=OpenProcess(0x1000,false,pid);if(h==IntPtr.Zero)return null;
         try{var text=new StringBuilder(1024);uint size=1024;return QueryFullProcessImageNameW(h,0,text,ref size)?text.ToString():null;}finally{CloseHandle(h);}
     }
@@ -25,7 +25,8 @@ public static partial class GameFolders
         string? branch=string.IsNullOrEmpty(exe)?null:Path.GetDirectoryName(Path.GetDirectoryName(exe));
         return branch!=null&&Branches.Contains(Path.GetFileName(branch),StringComparer.OrdinalIgnoreCase)?branch:null;
     }
-    public static bool IsBranch(string path)=>File.Exists(Path.Combine(path,"build_manifest.id"))||File.Exists(Path.Combine(path,"Data.p4k"))||File.Exists(Path.Combine(path,"Bin64","StarCitizen.exe"))||Directory.Exists(Path.Combine(path,"USER"));
+    /// <summary>The game itself has to be there: a backup of the settings also holds a LIVE folder.</summary>
+    public static bool IsBranch(string path)=>File.Exists(Path.Combine(path,"Data.p4k"))||File.Exists(Path.Combine(path,"Bin64","StarCitizen.exe"));
     /// <summary>Game folders named in the launcher's log, as it writes the folder of every start.</summary>
     public static IEnumerable<string> InText(string text)=>BranchInText().Matches(text).Select(m=>m.Value.Replace(@"\\",@"\").Replace('/','\\')).Distinct(StringComparer.OrdinalIgnoreCase);
     static IEnumerable<string> FromLauncher()

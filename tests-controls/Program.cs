@@ -107,8 +107,8 @@ Test("The game is found wherever it is installed",()=>{
  var names=GameFolders.InText("[2026] Launching Star Citizen LIVE from (E:\\Mes jeux\\RSI\\StarCitizen\\LIVE)\n{\"path\":\"F:\\\\SC\\\\StarCitizen\\\\PTU\"} C:\\x\\LIVERY").ToArray();
  Check(names.SequenceEqual(new[]{"E:\\Mes jeux\\RSI\\StarCitizen\\LIVE","F:\\SC\\StarCitizen\\PTU"}),string.Join("|",names));
  string disk=Path.Combine(Path.GetTempPath(),"asterion-disk-"+Guid.NewGuid());string old=Path.Combine(disk,"Old","StarCitizen","LIVE"),mine=Path.Combine(disk,"Jeux","RSI","StarCitizen","LIVE");
- foreach(var b in new[]{old,mine}){Directory.CreateDirectory(Path.Combine(b,"USER"));File.WriteAllText(Path.Combine(b,"Game.log"),"");}
- File.SetLastWriteTimeUtc(Path.Combine(old,"Game.log"),new DateTime(2024,1,1));Directory.CreateDirectory(Path.Combine(disk,"Music","LIVE"));
+ foreach(var b in new[]{old,mine}){Directory.CreateDirectory(Path.Combine(b,"Bin64"));File.WriteAllText(Path.Combine(b,"Bin64","StarCitizen.exe"),"");File.WriteAllText(Path.Combine(b,"Game.log"),"");}
+ File.SetLastWriteTimeUtc(Path.Combine(old,"Game.log"),new DateTime(2024,1,1));Directory.CreateDirectory(Path.Combine(disk,"Sauvegarde","LIVE","USER"));
  var found=GameFolders.Order(GameFolders.Scan(disk));Check(found.SequenceEqual(new[]{mine,old}),string.Join("|",found));
  Check(GameFolders.BranchOf(Path.Combine(mine,"Bin64","StarCitizen.exe"))==mine&&GameFolders.BranchOf(Path.Combine(disk,"a","b.exe"))==null&&GameFolders.BranchOf(null)==null);Directory.Delete(disk,true);
  Check(Asterion.Core.Telemetry.Passphrase.InConfig("r_x = 1\r\nserver.game.telemetry.passphrase = abc 1\r\n")=="abc 1"&&Asterion.Core.Telemetry.Passphrase.InConfig("con_restricted=0")==null);
