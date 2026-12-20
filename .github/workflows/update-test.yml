@@ -29,6 +29,9 @@ jobs:
           New-Item -ItemType Directory -Force new | Out-Null
           Copy-Item release/AsterionEdge-Setup-*.exe new/
           Remove-Item release/AsterionEdge-Setup-*.exe
+      - name: Cockpit window, unusual game folder and journal
+        shell: pwsh
+        run: ./scripts/try-overlay.ps1
       - name: Build the same one, believing it is 0.4.0
         shell: pwsh
         run: |

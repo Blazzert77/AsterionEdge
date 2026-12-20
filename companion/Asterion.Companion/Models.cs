@@ -47,6 +47,10 @@ public sealed class Config
     public string UpdateRepository { get; set; } = "Blazzert77/AsterionEdge";
     // Optional custom feed for future self-hosted distribution. Empty = GitHub Releases.
     public string UpdateFeedUrl { get; set; } = "";
+    // Opens the cockpit over iCUE on the XENEON EDGE while the game runs. Off until the player asks for it.
+    public bool AutoShow { get; set; }
+    // Windows name of the screen to use instead of the XENEON EDGE (for example \\.\DISPLAY2). Empty = found by its shape.
+    public string AutoShowScreen { get; set; } = "";
     public bool AutoContext { get; set; } = true;
     public int HoldDuration { get; set; } = 1800;
     public bool StartWithWindows { get; set; }
@@ -71,7 +75,7 @@ public sealed class Config
         }
         c.StarCitizenPath??=""; c.BindingProfile??=""; c.UpdateRepository??=""; c.UpdateFeedUrl??="";
         c.Overrides??=[]; c.LogRules??=[]; c.PeakSpeeds??=[]; c.Tablets??=[]; c.Tablets.RemoveAll(t=>t==null||string.IsNullOrEmpty(t.Id)||t.Secret==null||t.Secret.Length<32);
-        if(c.TabletPort is <1024 or >65535||c.TabletPort==c.Port)c.TabletPort=32148; c.TelemetryPassphrase??="";
+        if(c.TabletPort is <1024 or >65535||c.TabletPort==c.Port)c.TabletPort=32148; c.TelemetryPassphrase??="";c.AutoShowScreen??="";
         if(c.TelemetryPort is <1024 or >65535)c.TelemetryPort=2942;
         if(!new[]{"ask","auto","alerts"}.Contains(c.CombatMode))c.CombatMode="ask";
         c.LogRules.RemoveAll(r=>r==null||r.Pattern==null||r.LocalActor==null);
@@ -98,7 +102,7 @@ public sealed class Config
         c.Glow=Math.Clamp(c.Glow,0,100);
         c.QuickColumns=Math.Clamp(c.QuickColumns,6,12);
         if(!new[]{"compact","comfortable","large"}.Contains(c.Density,StringComparer.OrdinalIgnoreCase))c.Density="comfortable"; else c.Density=c.Density.ToLowerInvariant();
-        if(!new[]{"nebula","graphite","tactical","minimal","amber","solar","violet"}.Contains(c.Theme,StringComparer.OrdinalIgnoreCase))c.Theme="nebula"; else c.Theme=c.Theme.ToLowerInvariant();
+        if(!new[]{"nebula","graphite","tactical","minimal","amber","solar","violet","custom"}.Contains(c.Theme,StringComparer.OrdinalIgnoreCase))c.Theme="nebula"; else c.Theme=c.Theme.ToLowerInvariant();
         if(c.Language!="fr"&&c.Language!="en")c.Language="fr";
         c.Save(); return c;
     }

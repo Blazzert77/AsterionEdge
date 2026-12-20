@@ -141,7 +141,7 @@ public sealed class Api(Engine engine)
             {
                 using var document=await Receive(ws,life.Token);if(document==null)break;
                 if(tablet&&!engine.Tablets.Allowed(tabletId)){await ws.CloseAsync(WebSocketCloseStatus.PolicyViolation,"Unknown tablet",CancellationToken.None);break;}
-                string requestId="";
+                string requestId="",info="";
                 try
                 {
                     var j=document.RootElement;string type=j.GetProperty("type").GetString()??"";
@@ -191,6 +191,13 @@ public sealed class Api(Engine engine)
                         case "manufacturerColors": engine.SetManufacturerColors(id=="1"||id.Equals("true",StringComparison.OrdinalIgnoreCase));break;
                         case "dismissAlert": engine.DismissAlert(id);break;
                         case "combatMode": engine.SetCombatMode(id);break;
+                        case "autoShow": if(tablet)throw new InvalidOperationException("À faire sur le PC");engine.SetAutoShow(id=="1");break;
+                        case "hideOverlay" when !tablet: engine.HideOverlay();break;
+                        case "look": engine.SetLook(id);break;
+                        case "hello": engine.Hello((tablet?"tablette · ":"")+id);break;
+                        case "pageError": engine.PageError(id);break;
+                        case "journal": info=Journal.Write(engine).Desktop?"bureau":"dossier";break;
+                        case "checkUpdate": engine.CheckUpdateNow();break;
                         case "autoPage": engine.SetAutoPage(id=="1");break;
                         case "simulate": if(!engine.Simulation)throw new InvalidOperationException("Simulation inactive");engine.Simulate(id);break;
                         case "openTablet" when tablet:throw new InvalidOperationException("À faire sur le PC");
@@ -201,7 +208,7 @@ public sealed class Api(Engine engine)
                         case "ping":queue.Writer.TryWrite(new{type="pong"});break;
                         default:throw new ArgumentException("Unknown message type");
                     }
-                    if(requestId!="")queue.Writer.TryWrite(new{type="ack",requestId,ok=true});
+                    if(requestId!="")queue.Writer.TryWrite(new{type="ack",requestId,ok=true,info});
                 }
                 catch(Exception e) when(e is ArgumentException or InvalidOperationException or KeyNotFoundException or JsonException)
                 {if(requestId!="")queue.Writer.TryWrite(new{type="ack",requestId,ok=false,error=e.Message});}

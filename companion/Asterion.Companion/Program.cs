@@ -23,6 +23,10 @@ static class Program
                 config.Save();
             }
             using var engine=new Engine(config);
+            // Whatever goes wrong leaves a trace in the journal.
+            AppDomain.CurrentDomain.UnhandledException+=(_,e)=>engine.Log.Write("ERROR "+e.ExceptionObject.ToString()!.ReplaceLineEndings(" | "));
+            TaskScheduler.UnobservedTaskException+=(_,e)=>{engine.Log.Write("ERROR "+e.Exception.GetBaseException().ToString().ReplaceLineEndings(" | "));e.SetObserved();};
+            Application.ThreadException+=(_,e)=>engine.Log.Write("ERROR "+e.Exception.ToString().ReplaceLineEndings(" | "));
             Application.Run(new MainForm(engine,simulate,background,portable));
         }
         catch(Exception e){MessageBox.Show(e.Message,"Asterion Edge — démarrage impossible");}

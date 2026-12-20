@@ -11,12 +11,12 @@ public sealed class MainForm : Form
     readonly System.Windows.Forms.Timer timer=new(){Interval=1000};
     readonly TextBox path=new(){Width=500};readonly ComboBox branch=new(){DropDownStyle=ComboBoxStyle.DropDownList,Width=100};
     readonly Label message=new(){AutoSize=true,MaximumSize=new(730,0)};
-    readonly NotifyIcon tray;
+    readonly NotifyIcon tray;readonly AutoShow autoShow;
     bool exitRequested;
 
     public MainForm(Engine e,bool simulate,bool background,bool portableMode)
     {
-        engine=e;api=new(e);portable=portableMode;
+        engine=e;autoShow=new(e);api=new(e);portable=portableMode;
         Text="Asterion Edge "+Engine.CurrentVersion;engine.CanInstall=!portableMode;Size=new(840,720);MinimumSize=new(800,650);
         BackColor=Color.FromArgb(15,23,29);ForeColor=Color.FromArgb(223,233,239);Font=new("Segoe UI",10);
 
@@ -24,7 +24,8 @@ public sealed class MainForm : Form
         menu.Items.Add("Ouvrir Asterion",null,(_,_)=>ShowFromTray());
         menu.Items.Add("Connecter une tablette…",null,(_,_)=>Open($"http://127.0.0.1:{engine.Config.Port}/tablet"));
         menu.Items.Add("Réanalyser Star Citizen",null,(_,_)=>engine.Rescan());
-        menu.Items.Add("Ouvrir les logs",null,(_,_)=>Open(Config.DataDir));
+        menu.Items.Add("Afficher le cockpit sur le XENEON EDGE",null,(_,_)=>autoShow.ShowNow());
+        menu.Items.Add("Créer le journal à envoyer",null,(_,_)=>MakeJournal());
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add("Quitter",null,(_,_)=>{exitRequested=true;Close();});
         var updateItem=new ToolStripMenuItem("Mettre à jour"){Visible=false};updateItem.Click+=(_,_)=>RunUpdate();menu.Items.Insert(0,updateItem);
@@ -38,7 +39,7 @@ public sealed class MainForm : Form
         var row=new FlowLayoutPanel(){AutoSize=true};row.Controls.Add(path);row.Controls.Add(branch);body.Controls.Add(row);
         AddButtons(body,("Détecter les dossiers",Detect),("Parcourir…",Browse),("Appliquer",Apply));
         AddButtons(body,("Importer profil XML…",Import),("Réanalyser bindings",()=>e.Rescan()),("Configurer commandes…",BindingsEditor));
-        AddButtons(body,("Ouvrir cockpit",()=>Open($"http://127.0.0.1:{e.Config.Port}/")),("Tester la liaison locale",()=>e.TestSignal()),("Ouvrir logs",()=>Open(Config.DataDir)));
+        AddButtons(body,("Ouvrir cockpit",()=>Open($"http://127.0.0.1:{e.Config.Port}/")),("Tester la liaison locale",()=>e.TestSignal()),("Créer le journal à envoyer",MakeJournal));
         AddButtons(body,("Connecter une tablette…",()=>Open($"http://127.0.0.1:{e.Config.Port}/tablet")));
         AddButtons(body,("Ouvrir config",()=>Open(Config.FilePath)),("Actualiser maintenant",()=>e.Rescan()));
 
@@ -49,9 +50,6 @@ public sealed class MainForm : Form
             message.Text=startup.Checked?"Asterion démarrera désormais automatiquement et restera dans la zone de notification.":"Démarrage automatique désactivé.";
         };body.Controls.Add(startup);
         var auto=new CheckBox(){Text="Changement automatique de page selon le contexte disponible",AutoSize=true,Checked=e.Config.AutoContext};auto.CheckedChanged+=(_,_)=>{e.Config.AutoContext=auto.Checked;e.Config.Save();};body.Controls.Add(auto);
-        var colors=new CheckBox(){Text="Accent selon le constructeur (si connu)",AutoSize=true,Checked=e.Config.ManufacturerColors};colors.CheckedChanged+=(_,_)=>e.SetManufacturerColors(colors.Checked);body.Controls.Add(colors);
-        AddButtons(body,("Couleur personnalisée",()=>{using var d=new ColorDialog();if(d.ShowDialog()==DialogResult.OK){e.SetAccent(ColorTranslator.ToHtml(d.Color));}}));
-        AddButtons(body,("Thème Obsidienne",()=>e.SetTheme("minimal")),("Thème Graphite",()=>e.SetTheme("graphite")),("Thème Nuit bleue",()=>e.SetTheme("nebula")));
         body.Controls.Add(new Label(){Text="SIMULATEUR · aucune commande clavier n’est envoyée",AutoSize=true,ForeColor=Color.FromArgb(242,192,110)});
         AddButtons(body,("À pied",()=>e.Simulate("ON_FOOT")),("Embarquer",()=>e.Simulate("BOARD_SHIP")),("Combat",()=>e.Simulate("COMBAT")),("Débarquer",()=>e.Simulate("EXIT_SHIP")),("Fin simulation",()=>e.Simulate("STOP")));
         AddButtons(body,("Missile",()=>e.Simulate("MISSILE")),("Attaque",()=>e.Simulate("ATTACK")),("Composant en défaut",()=>e.Simulate("DAMAGE")),("Voyage quantum",()=>e.Simulate("QUANTUM")));
@@ -68,7 +66,7 @@ public sealed class MainForm : Form
             if(u.Available&&told!=u.LatestVersion){told=u.LatestVersion;tray.ShowBalloonTip(4000,"Asterion Edge",$"La version {u.LatestVersion} est disponible. Touche « Mise à jour » sur le cockpit.",ToolTipIcon.Info);}
         }
         ShowVersion();engine.CloseForUpdate+=()=>{try{BeginInvoke(()=>{exitRequested=true;Close();});}catch(InvalidOperationException){}};
-        timer.Tick+=(_,_)=>{RefreshStatus();ShowVersion();};
+        autoShow.Attach(this);timer.Tick+=(_,_)=>{RefreshStatus();ShowVersion();autoShow.Tick();};
         Shown+=async(_,_)=>{
             try
             {
@@ -84,7 +82,7 @@ public sealed class MainForm : Form
             catch(Exception ex){message.Text="API indisponible : "+ex.Message;}
         };
         FormClosing+=OnClosing;
-        FormClosed+=(_,_)=>{timer.Stop();life.Cancel();_ = api.Stop();tray.Visible=false;tray.Dispose();};
+        FormClosed+=(_,_)=>{timer.Stop();autoShow.Close();life.Cancel();_ = api.Stop();tray.Visible=false;tray.Dispose();};
         Resize+=(_,_)=>{if(WindowState==FormWindowState.Minimized)HideToTray();};
     }
 
@@ -96,6 +94,7 @@ public sealed class MainForm : Form
             tray.ShowBalloonTip(1200,"Asterion Edge","Asterion reste actif en arrière-plan et se connectera automatiquement au XENEON EDGE.",ToolTipIcon.Info);
         }
     }
+    void MakeJournal(){try{var j=Journal.Write(engine);Process.Start(new ProcessStartInfo("explorer.exe",$"/select,\"{j.File}\""){UseShellExecute=false});}catch(Exception e) when(e is InvalidOperationException or System.ComponentModel.Win32Exception){MessageBox.Show(e.Message,"Asterion Edge");}}
     void RunUpdate(){try{engine.InstallUpdate();}catch(Exception e) when(e is InvalidOperationException or System.ComponentModel.Win32Exception){MessageBox.Show(e.Message,"Asterion Edge");}}
     void HideToTray(){Hide();ShowInTaskbar=false;}
     void ShowFromTray(){ShowInTaskbar=true;Show();WindowState=FormWindowState.Normal;Activate();RefreshStatus();}

@@ -57,3 +57,7 @@ html[data-tablet] body{overscroll-behavior:none;-webkit-touch-callout:none;-webk
 #stage[data-fit^=tab] .c-alert.slim .tx b{font-size:24px}#stage[data-fit^=tab] .c-alert.slim .c-act{padding:0 14px;font-size:17px}
 
 [data-fit^=tab] .c-ros{grid-template-columns:repeat(2,112px);border:0;padding:0;align-content:stretch}[data-fit^=tab] .c-rd{justify-content:center;border:1px solid var(--ln2);margin:0 0 -1px -1px}[data-fit^=tab] .c-rd+.c-rd{border-left:1px solid var(--ln2)}#stage[data-fit^=tab] .c-pow>.c-cols{gap:10px}#stage[data-fit^=tab] .c-pow>.c-b{width:112px;font-size:15px}
+
+[data-fit^=tab] .s-cols{grid-template-columns:1.25fr 1fr 1fr;grid-template-areas:"a b c" "a b d";grid-template-rows:auto 1fr}[data-fit^=tab] .s-sec[style*=" d "]{border-left:1px solid var(--ln)}
+[data-fit~=port] .s-cols{grid-template-columns:1fr 1fr;grid-template-areas:"a a" "b c" "b d";grid-template-rows:auto auto 1fr;gap:26px}[data-fit~=port] .s-sec:nth-child(2){border-left:0;padding-left:0}[data-fit~=port] .s-bar{height:56px}[data-fit~=port] .s-sec{gap:14px}
+[data-fit^=tab] .s-page{display:flex!important}

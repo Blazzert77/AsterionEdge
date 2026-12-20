@@ -34,8 +34,7 @@ window.AsterionCockpit=(link)=>{
     const a=act(id);
     if(!connected){toast('Companion déconnecté.');return;}
     const noKey=!state?.simulation&&!a?.input&&state?.keys?.ready&&state.keys.missing>0;
-    if(!state?.simulation&&!a?.bound){if(noKey){keysOpen=true;refresh();}else link.configure(id);return;}
-    if(waiting>=8)return;waiting++;
+    if(!state?.simulation&&!a?.bound){if(noKey){keysOpen=true;refresh();}else noBinding();return;}    if(waiting>=8)return;waiting++;
     chain=chain.then(()=>link.send('action',id)).then(()=>{if(button){button.classList.add('sent');setTimeout(()=>button.classList.remove('sent'),200);}}).catch(e=>{if(noKey){keysOpen=true;refresh();}else toast(e.message);}).finally(()=>waiting--);
   }
   let toastTimer;function toast(t){const e=root.querySelector('.c-toast');if(!e)return;e.textContent=t;e.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>e.classList.remove('show'),2600);}
@@ -219,7 +218,7 @@ const w=el('div','c-warn');on(()=>{const e=air();cls(w,'c-warn'+(e.level?' '+e.l
   function approach(){const c=el('div','c-cells c-app');add(c,cell('Sol à',()=>d.ship?.landed?['Posé','ok']:d.ship?.altitude==null?'—':dist(d.ship.radar)),cell('Montée / descente',()=>{const v=d.ship?.climb,low=d.ship?.altitude!=null&&d.ship.radar<300;return v==null?'—':[(v>0?'+':'')+num(v)+' m/s',low&&v<-15?'wa':''];}),cell('Vitesse',()=>d.ship?num(d.ship.speed)+' m/s':'—'),cell('Gravité locale',()=>d.body?num(d.body.gravity)+' G':'—'),cell('Dehors',()=>d.ship?.air==null?'—':d.ship.air>.001?'Atmosphère':'Vide'));return c;}
   function quantumBar(){const q=el('div','c-qt'),name=el('b'),eta=el('b','c-n'),m=el('b','c-n'),k=el('span','c-k');add(q,add(el('div','c-cell'),k,name),add(el('div','c-cell'),el('span','c-k','Arrivée dans'),eta),add(el('div','c-cell'),el('span','c-k','Distance restante'),m));
     on(()=>{const x=d.ship?.quantum,go=x?.state==='Traveling',al=x?.state==='Aligning'&&x.destination,cd=x?.state==='Cooldown';hide(q,!(go||al||cd));q.parentNode?.classList.toggle('short',!!(go||al||cd));if(!go&&!al&&!cd)return;text(k,cd?'Moteur quantum':go?'Voyage vers':'Alignement '+pct(x.calibration));text(name,cd?'Refroidissement':x.destination||'Destination inconnue');text(eta,clock(x.eta));text(m,dist(x.meters));});return q;}
-  function holdable(b,id){const p=el('span','progress');b.append(p);b.onpointerdown=e=>{const a=act(id);if(!bound(id)){link.configure(id);return;}link.hold(e,a,b,p);};b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>link.cancelHold();b.oncontextmenu=e=>e.preventDefault();}
+  function holdable(b,id){const p=el('span','progress');b.append(p);b.onpointerdown=e=>{const a=act(id);if(!bound(id)){noBinding();return;}link.hold(e,a,b,p);};b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>link.cancelHold();b.oncontextmenu=e=>e.preventDefault();}
   function danger(id,label,icon){const b=el('button','c-dz');b.dataset.action=id;const l=el('span','lb',label);l.style.whiteSpace='pre-line';add(b,ic(icon,46),l,el('span','c-k','Maintenir'));holdable(b,id);
     if(id==='eject')on(()=>b.classList.toggle('glow',(d.alerts||[]).some(a=>a.kind==='hull')));return b;}
   // Surroundings of the player on foot. Two limits per value, so that a reading around the limit does not flicker.
@@ -268,6 +267,51 @@ const w=el('div','c-warn');on(()=>{const e=air();cls(w,'c-warn'+(e.level?' '+e.l
     });
   }
   let extra=[];
+  let setOpen=false,painting=false;
+  function settings(open){setOpen=open;painting=false;built='';refresh();}
+  // No key in the game for this order: the key profile explains how to add it.
+  function noBinding(){if(state?.keys?.missing){keysOpen=true;refresh();}else toast('Aucune touche dans le jeu pour cette commande');}
+  const THEMES=[['nebula','RSI','#00C8FA','#061019','#063044'],['tactical','Anvil','#B3C961','#07100D','#29351B'],['amber','Drake','#F4A449','#150D06','#42270C'],['solar','MISC','#E4CF39','#111205','#34330A'],['violet','Violet','#C669F0','#10061B','#321343'],['graphite','Graphite','#7FC8FF','#0C0F13','#151A20'],['minimal','Minimal','#A8C7E6','#0D1117','#141A20']];
+  const hex=(h,s,l)=>{const a=s*Math.min(l,1-l),f=n=>{const k=(n+h/30)%12;return Math.round(255*(l-a*Math.max(-1,Math.min(k-3,9-k,1)))).toString(16).padStart(2,'0');};return'#'+f(0)+f(8)+f(4);};
+  const hsl=c=>{const [r,g,b]=[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)/255),M=Math.max(r,g,b),m=Math.min(r,g,b),d=M-m,l=(M+m)/2;return[d?(M===r?((g-b)/d+6)%6:M===g?(b-r)/d+2:(r-g)/d+4)*60:200,d?d/(1-Math.abs(2*l-1)):0,l];};
+  // Drawn here rather than with the system colour window, which iCUE cannot open.
+  function strip(label,get,paint,moved,done){
+    const bar=el('div','s-bar'),knob=el('i');bar.append(knob);bar.setAttribute('role','slider');bar.setAttribute('aria-label',label);bar.tabIndex=0;let held=false;
+    const place=()=>{const v=get();knob.style.left=v*100+'%';bar.setAttribute('aria-valuenow',Math.round(v*100));bar.style.background=paint();};
+    const at=e=>{const b=bar.getBoundingClientRect();moved(Math.max(0,Math.min(1,(e.clientX-b.left)/b.width)));};
+    bar.onpointerdown=e=>{e.preventDefault();held=true;painting=true;bar.setPointerCapture(e.pointerId);at(e);};bar.onpointermove=e=>{if(held)at(e);};bar.onpointerup=bar.onpointercancel=()=>{if(!held)return;held=false;done();};
+    bar.onkeydown=e=>{const d={ArrowLeft:-.02,ArrowRight:.02}[e.key];if(d){painting=true;moved(Math.max(0,Math.min(1,get()+d)));done();}};
+    on(place);return add(el('div','s-strip'),el('span','c-k',label),bar);
+  }
+  function settingsPage(){
+    const main=el('main','c-main c-panel s-page'),ok=p=>p.catch(e=>toast(e.message)),sec=(area,title,...kids)=>{const x=el('section','s-sec');x.style.gridArea=area;return add(x,el('div','c-h',title),...kids);};
+    const choice=(label,sub,get,go,sw)=>{const b=el('button','s-opt'+(sw?' sw':'')),t=add(el('span'),el('b','',label));if(sub)t.append(el('small','',sub));add(b,el('i'),t);b.onclick=()=>ok(go());on(()=>{const v=!!get();b.classList.toggle('on',v);b.setAttribute('aria-pressed',v);});return b;};
+    // Colours: the whole screen changes under the finger, so it is its own preview.
+    const a=()=>state?.appearance||{};let [h,s]=hsl(/^#[0-9a-f]{6}$/i.test(a().accent||'')?a().accent:'#00c8fa'),bg=hsl(/^#[0-9a-f]{6}$/i.test(a().background||'')?a().background:'#061019')[2]/.1;bg=Math.min(1,bg);
+    const own=()=>({accent:hex(h,Math.min(1,s),.62),background:hex(h,s*.6,.015+.085*bg),panel:hex(h,s*.7,.05+.13*bg)});
+    const show=()=>{const o=own(),r=document.documentElement.style;r.setProperty('--accent',o.accent);r.setProperty('--bg',o.background);r.setProperty('--panel',o.panel);refresh();};
+    const save=()=>ok(link.send('look',JSON.stringify(own())).finally(()=>{setTimeout(()=>{painting=false;},400);}));
+    const grid=el('div','s-themes');
+    for(const [id,name,c,b,p] of [...THEMES,['custom','Ma couleur']]){const t=el('button','s-theme');const w=el('span','w');for(let i=0;i<3;i++)w.append(el('i'));add(t,w,el('b','',name));
+      t.onclick=()=>{painting=false;if(id==='custom'){painting=true;show();save();}else ok(link.send('theme',id).then(()=>{const i=document.documentElement.style;[h,s]=hsl(c);bg=Math.min(1,hsl(b)[2]/.1);i.setProperty('--accent',c);i.setProperty('--bg',b);i.setProperty('--panel',p);refresh();}));};
+      on(()=>{const o=id==='custom'?own():{accent:c,background:b,panel:p};t.style.setProperty('--c',o.accent);t.style.setProperty('--b',o.background);t.style.setProperty('--p',o.panel);const v=(a().theme||'nebula')===id;t.classList.toggle('on',v);t.setAttribute('aria-pressed',v);});grid.append(t);}
+    const near=el('div','s-note');on(()=>{const x=a().theme==='custom'||painting;text(near,x&&s>.35&&(h<48||h>338)?'Proche des couleurs d’alerte (rouge, orange) : les alertes se verront moins.':'Les alertes restent toujours vertes, orange et rouges.');});
+    const colours=sec('a','Couleurs',grid,strip('Teinte',()=>h/360,()=>'linear-gradient(90deg,'+[0,60,120,180,240,300,360].map(x=>hex(x%360,.9,.55)).join()+')',v=>{h=v*359.9;show();},save),strip('Intensité',()=>Math.min(1,s),()=>`linear-gradient(90deg,${hex(h,0,.62)},${hex(h,1,.62)})`,v=>{s=v;show();},save),strip('Fond',()=>bg,()=>`linear-gradient(90deg,${hex(h,s*.7,.03)},${hex(h,s*.7,.26)})`,v=>{bg=v;show();},save),near,
+      choice('Suivre la marque du vaisseau','Drake en orange, Anvil en vert… selon le vaisseau où tu montes',()=>a().manufacturerColors,()=>link.send('manufacturerColors',a().manufacturerColors?'0':'1'),1));
+    const auto=sec('b','Automatique',choice('Changer de page tout seul','Vol, combat, quantum, à pied : la page suit ce que tu fais',()=>state?.autoContext,()=>link.send('autoPage',state?.autoContext?'0':'1'),1));
+    if(!window.AsterionTablet){const err=el('div','s-note bad');on(()=>{hide(err,!state?.autoShow?.error);text(err,state?.autoShow?.error||'');});add(auto,choice('Afficher avec Star Citizen','Le cockpit s’ouvre par-dessus iCUE quand le jeu se lance. Tu retrouves ta page iCUE quand il se ferme',()=>state?.autoShow?.on,()=>link.send('autoShow',state?.autoShow?.on?'0':'1'),1),err);}
+    add(auto,el('div','c-k s-gap','Quand on m’attaque'));for(const [id,l,x] of [['ask','Me proposer la page Combat'],['auto','Ouvrir la page Combat'],['alerts','Juste l’alerte, sans changer de page']])add(auto,choice(l,x,()=>(state?.combatMode||'ask')===id,()=>link.send('combatMode',id)));
+    const keys=el('b'),kb=el('button','c-b','COMMENT FAIRE');kb.onclick=()=>{settings(false);keysOpen=true;refresh();};on(()=>{const n=state?.keys?.missing||0;text(keys,n?n+(n>1?' touches à charger dans le jeu':' touche à charger dans le jeu'):'Toutes chargées');keys.className=n?'wa':'ok';hide(kb,!n);});
+    const game=sec('c','Touches et tablette',add(el('div','s-line'),el('span','c-k','Touches du jeu'),keys),kb);
+    if(!window.AsterionTablet){const tb=el('b'),tc=el('button','c-b','CONNECTER UNE TABLETTE');tc.onclick=()=>ok(link.send('openTablet').then(()=>toast('La page s’ouvre sur ton écran principal')));on(()=>{const t=state?.tablets;text(tb,t?.on&&t.known?t.known+(t.known>1?' connues':' connue'):'Aucune');});add(game,add(el('div','s-line'),el('span','c-k','Tablette'),tb),tc);}
+    const ver=el('b'),vb=el('button','c-b');vb.onclick=()=>{if(state?.update?.available){settings(false);install();}else ok(link.send('checkUpdate').then(()=>toast('Recherche en cours…')));};on(()=>{const u=state?.update||{};text(ver,(u.current||'')+(u.available?'':u.checkedRemote&&!u.error?' · à jour':''));text(vb,u.available?'INSTALLER LA '+u.latest:'RECHERCHER UNE MISE À JOUR');vb.classList.toggle('go',!!u.available);});
+    const made=el('div','s-note','Un fichier avec tout ce qu’il faut pour trouver le problème. Sans mot de passe ni clé.'),jb=el('button','c-b','CRÉER LE JOURNAL');
+    jb.onclick=()=>{jb.disabled=true;link.send('journal','',15000).then(r=>{made.className='s-note ok';made.textContent=r.info==='bureau'?'C’est fait : le fichier « Asterion-journal » est sur le Bureau du PC. Envoie-le à la personne qui t’aide.':'C’est fait : le fichier est dans le dossier des réglages d’Asterion, sur le PC.';}).catch(e=>toast(e.message)).finally(()=>{jb.disabled=false;});};
+    const about=sec('d','Asterion Edge',add(el('div','s-line'),el('span','c-k','Version'),ver),vb,add(el('div','s-line'),el('span','c-k','Un souci ?')),made,jb);
+    if(state?.simulation){const demo=el('div','s-demo');for(const [id,l] of [['BOARD_SHIP','Vol'],['MISSILE','Missile'],['ATTACK','Attaque'],['DAMAGE','Panne'],['COMBAT','Combat'],['QUANTUM','Quantum'],['ON_FOOT','À pied']]){const b=el('button','c-b',l);b.onclick=()=>ok(link.send('simulate',id).then(()=>settings(false)));demo.append(b);}add(about,el('div','c-k','Démo'),demo);}
+    const back=el('button','c-tab s-back','← RETOUR AU COCKPIT');back.onclick=()=>settings(false);
+    return add(main,add(el('div','s-head'),el('div','c-h','Réglages'),back),add(el('div','s-cols'),colours,auto,game,about));
+  }
   function choose(p){page=p;manual=true;built='';refresh();}
   function build(){
     live=[];extra=[];root.dataset.page=page;root.replaceChildren();
@@ -285,7 +329,9 @@ const w=el('div','c-warn');on(()=>{const e=air();cls(w,'c-warn'+(e.level?' '+e.l
     const lk=el('div','c-link'),lt=el('span');add(lk,el('i'),lt);on(()=>{const ok=connected&&['Live','Simulation'].includes(d.link);cls(lk,'c-link'+(ok?' on':connected?' wait':''));text(lt,!connected?'COMPANION':d.link==='Live'?(d.officialActions?'JEU':'JEU · LECTURE'):d.link==='Simulation'?'DÉMO':'JEU ?');});
     const ver=el('span','c-ver');on(()=>{const v=state?.update?.current;text(ver,v?'v'+v:'');});const lkv=add(el('div','c-lkv'),lk,ver);
     const up=el('button','c-up');up.onclick=()=>{updateOpen=true;refresh();};on(()=>{const u=state?.update;hide(up,!connected||!u?.available);text(up,u?.step==='download'?'MISE À JOUR '+u.percent+' %':u?.step==='install'?'INSTALLATION…':'MISE À JOUR');});
-    const set=el('button','c-tab');set.style.cssText='width:60px;padding:0;display:grid;place-items:center;flex-shrink:0';set.setAttribute('aria-label','Réglages');set.append(ic('set',28));set.onclick=()=>link.open('Settings');add(head,up,lkv,set);
+    const set=el('button','c-tab');set.style.cssText='width:60px;padding:0;display:grid;place-items:center;flex-shrink:0';set.setAttribute('aria-label','Réglages');set.append(ic('set',28));if(setOpen)set.classList.add('on');set.onclick=()=>settings(!setOpen);
+    if(link.own){const out=el('button','c-tab','iCUE');out.style.flexShrink='0';out.setAttribute('aria-label','Revenir à iCUE');out.onclick=()=>link.raw({type:'hideOverlay'});add(head,up,lkv,out,set);}else add(head,up,lkv,set);
+    if(setOpen){add(root,head,settingsPage(),el('div','c-toast'));return;}
 
     const main=el('main','c-main'),right=el('section','c-panel c-right');
     const tabs=el('div','c-tabs');for(const id of foot?FOOT:data?SHIP:[...SHIP,'pied']){const b=el('button','c-tab'+(id===page?' on':''),NAMES[id]);b.setAttribute('aria-pressed',id===page);b.onclick=()=>choose(id);tabs.append(b);}
@@ -306,7 +352,7 @@ const w=el('div','c-warn');on(()=>{const e=air();cls(w,'c-warn'+(e.level?' '+e.l
     if(d.page!==suggested){suggested=d.page;if(d.page&&follow){page=d.page;manual=false;}}
     // Never leave a ship page open on foot, or the reverse.
     if(d.body&&!d.ship&&!FOOT.includes(page))page='pied';else if(d.ship&&!SHIP.includes(page))page=d.page||'vol';
-    const k=[page,!!(d.ship||d.body),!!d.ship,nav(),fitted,d.hasVtol,d.states?.transform==null,vulture()].join();
+    const k=[page,!!(d.ship||d.body),!!d.ship,nav(),fitted,d.hasVtol,d.states?.transform==null,vulture(),setOpen,!!state?.simulation].join();
     if(k!==built&&!link.holding()&&!charging){built=k;build();}
     watchAir();watchKeys();
     for(const f of live.slice())f();for(const f of extra)f();
@@ -320,5 +366,5 @@ const w=el('div','c-warn');on(()=>{const e=air();cls(w,'c-warn'+(e.level?' '+e.l
     root.dataset.fit=wide?'wide':'tab '+key;if(key!==fitted){fitted=key;built='';refresh();}
   }
   addEventListener('resize',fit);fit();
-  return{update:install,data(v){d=v;refresh();},state(s,c){state=s;connected=c;if(!c)d={link:'Off'};refresh();},show(v){root.hidden=!v;if(v){built='';refresh();}},toast,released(){refresh();},fps(v){if(v!==icueFps){icueFps=v;refresh();}}};
+  return{painting:()=>painting,data(v){d=v;refresh();},state(s,c){state=s;connected=c;if(!c)d={link:'Off'};refresh();},show(v){root.hidden=!v;if(v){built='';refresh();}},toast,released(){refresh();},fps(v){if(v!==icueFps){icueFps=v;refresh();}}};
 };

@@ -82,7 +82,8 @@ public sealed class Engine : IDisposable
         official=JsonSerializer.Deserialize<OfficialCatalog>(File.ReadAllText(Path.Combine(AppContext.BaseDirectory,"Mappings","5.0-official.json")),Config.Json)!.Actions;
         Telemetry=new(()=>Passphrase.Valid(Config.TelemetryPassphrase)??Passphrase.Find(BranchPath),()=>Running&&!Simulation&&Config.Telemetry,Config.TelemetryPort);
         Telemetry.Received+=OnFrame;
-        Telemetry.StateChanged+=OnLink;
+        Telemetry.StateChanged+=OnLink;Telemetry.Failed+=text=>Log.Write("Telemetry failed: "+text);
+        Log.Write($"--- Asterion {CurrentVersion} on {System.Runtime.InteropServices.RuntimeInformation.OSDescription}");
         Rescan();
     }
     void OnLink()
@@ -151,6 +152,27 @@ public sealed class Engine : IDisposable
         if(!new[]{"ask","auto","alerts"}.Contains(value))throw new ArgumentException("Invalid combat mode");
         SaveAppearance(()=>Config.CombatMode=value);
     }
+    // The window over iCUE belongs to the Windows part; the engine only carries its state.
+    public bool OverlayVisible;public string OverlayError="";
+    public event Action<bool>? OverlayAsked;
+    public void SetAutoShow(bool on){OverlayError="";SaveAppearance(()=>Config.AutoShow=on);Log.Write("Automatic cockpit: "+on);OverlayAsked?.Invoke(on);}
+    public void HideOverlay()=>OverlayAsked?.Invoke(false);
+    readonly List<string> screens=[];
+    public string[] Screens{get{lock(Gate)return screens.ToArray();}}
+    public void Hello(string text){text=Plain(text,120);lock(Gate){screens.Remove(text);screens.Add(text);if(screens.Count>6)screens.RemoveAt(0);}Log.Write("Screen: "+text);}
+    int pageErrors;
+    public void PageError(string text){if(Interlocked.Increment(ref pageErrors)<=50)Log.Write("ERROR in page: "+Plain(text,400));}
+    static string Plain(string text,int max)=>new(text.Take(max).Select(c=>char.IsControl(c)?' ':c).ToArray());
+    /// <summary>Colours derived from the one the player picked: accent, background and panels together.</summary>
+    public void SetLook(string json)
+    {
+        using var j=JsonDocument.Parse(json);string accent=RequireColor(j.RootElement.GetProperty("accent").GetString()!,"accent"),background=RequireColor(j.RootElement.GetProperty("background").GetString()!,"background"),panel=RequireColor(j.RootElement.GetProperty("panel").GetString()!,"panel");
+        SaveAppearance(()=>{Config.Theme="custom";Config.Accent=accent;Config.Background=background;Config.Panel=panel;Config.ManufacturerColors=false;});
+    }
+    public string GameProgram="non lancé";
+    public string ProfilePath=>Profile;
+    public string[] IgnoredNames(){lock(Gate)return ignored.ToArray();}
+    public string[] MissingKeyNames(){lock(Gate)return MissingKeys().Select(a=>a.Id).ToArray();}
     public void SetAutoPage(bool on)=>SaveAppearance(()=>Config.AutoContext=on);
     /// <summary>Name of the game's own action when the running game accepts it through the official service.</summary>
     /// <summary>Some game builds answer FAILED to every official action. After three refusals and no success, the keyboard is used alone until the next connection.</summary>
@@ -251,7 +273,7 @@ public sealed class Engine : IDisposable
         lock(Gate) return new {
             protocol=2, running=Running,simulation=Simulation,branch=Config.Branch,build=Build,logFound=File.Exists(LogPath),
             context=machine.Current.ToString(),contextSource=Simulation?"SIMULATION":machine.Source,ship=Ship,location=Location,shard=Shard,
-            autoContext=Config.AutoContext,combatMode=Config.CombatMode,telemetry=Telemetry.State.ToString(),accent=Accent(),theme=Config.Theme,manufacturerColors=Config.ManufacturerColors,language=Config.Language,holdDuration=Config.HoldDuration,clients=Clients,
+            autoContext=Config.AutoContext,combatMode=Config.CombatMode,autoShow=new { on=Config.AutoShow,visible=OverlayVisible,error=OverlayError },tablets=new { on=Config.TabletsEnabled,known=Config.Tablets.Count },telemetry=Telemetry.State.ToString(),accent=Accent(),theme=Config.Theme,manufacturerColors=Config.ManufacturerColors,language=Config.Language,holdDuration=Config.HoldDuration,clients=Clients,
             appearance=new { theme=Config.Theme,accent=Accent(),accent2=Config.Accent2,background=Config.Background,panel=Config.Panel,panelOpacity=Config.PanelOpacity,fontScale=Config.FontScale,radius=Config.Radius,glow=Config.Glow,quickColumns=Config.QuickColumns,density=Config.Density,animations=Config.Animations,manufacturerColors=Config.ManufacturerColors },
             economy=new { balance=AuecBalance,sessionEarnings=SessionEarnings,sessionCashflow=SessionCashflow,mission=ActiveMission,source=(SessionEarnings.HasValue||SessionCashflow.HasValue)?"GAME.LOG":"UNAVAILABLE",note="Flux observé uniquement — pas un solde ni une comptabilité complète" },
             update=new { checkedRemote=Update.Checked,available=Update.Available,current=Update.CurrentVersion,latest=Update.LatestVersion,url=Update.Url,error=updateError!=""?updateError:Update.Error,step=updateStep,percent=updatePercent },
@@ -547,7 +569,8 @@ public sealed class Engine : IDisposable
                     var processes=Process.GetProcessesByName("StarCitizen"); bool running=processes.Length>0;
                     try
                     {
-                        if(processes.Length==1&&GameFolders.BranchOf(GameFolders.ProcessPath(processes[0].Id)) is {} branch)UseBranch(branch);
+                        string? exe=processes.Length>0?GameFolders.ProcessPath(processes[0].Id):null;GameProgram=processes.Length==0?"non lancé":exe??"lancé, chemin illisible";
+                        if(processes.Length==1&&GameFolders.BranchOf(exe) is {} branch)UseBranch(branch);
                         SearchFolder();
                     }catch(System.ComponentModel.Win32Exception) { }catch(InvalidOperationException) { }
                     finally { foreach(var p in processes)p.Dispose(); }

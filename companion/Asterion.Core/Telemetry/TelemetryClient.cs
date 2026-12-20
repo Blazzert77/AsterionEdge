@@ -64,6 +64,16 @@ public sealed class TelemetryClient(Func<string?> passphrase,Func<bool> wanted,i
     public Frame? Latest=>State==GameLink.Live?latest:null;
     public IReadOnlyDictionary<string,GameAction> Actions=>actions;
     public GameLink State=>state==GameLink.Live&&Environment.TickCount64-Interlocked.Read(ref lastFrame)>5000?GameLink.Stale:state;
+    volatile string lastError="";
+    /// <summary>Why the last connection failed, for the journal.</summary>
+    public string LastError=>lastError;
+    public event Action<string>? Failed;
+    void Fail(Exception e)
+    {
+        string text=e is GrpcException g?$"gRPC {g.Status} {g.Message}":e.GetType().Name+" "+(e.GetBaseException() is System.Net.Sockets.SocketException s?s.SocketErrorCode.ToString():e.Message);
+        if(text==lastError)return;lastError=text;Failed?.Invoke(text);
+    }
+    public long? SinceLastFrame=>Interlocked.Read(ref lastFrame) is var t&&t==0?null:Environment.TickCount64-t;
     void Set(GameLink value){if(state==value)return;state=value;if(value!=GameLink.Live)latest=null;StateChanged?.Invoke();}
 
     HttpRequestMessage Request(string method,byte[] body,string secret)
@@ -149,17 +159,17 @@ public sealed class TelemetryClient(Func<string?> passphrase,Func<bool> wanted,i
                         byte[]? message=await ReadMessage(stream,life.Token);if(message==null)break;
                         var frame=FrameDecoder.Decode(message,contract);contract=frame.Actor?.Contract;
                         Interlocked.Exchange(ref lastFrame,Environment.TickCount64);latest=frame;
-                        if(first){first=false;await LoadActions(life.Token);Set(GameLink.Live);}
+                        if(first){first=false;lastError="";await LoadActions(life.Token);Set(GameLink.Live);}
                         Received?.Invoke(frame);
                     }
                     ThrowOnStatus(response.TrailingHeaders);
                     Set(GameLink.Waiting);pause=500;
                 }
             }
-            catch(GrpcException e) when(e.Status==16){refused=passphrase();Set(GameLink.Rejected);}
-            catch(GrpcException e) when(e.Status==8){Set(GameLink.Waiting);}
+            catch(GrpcException e) when(e.Status==16){Fail(e);refused=passphrase();Set(GameLink.Rejected);}
+            catch(GrpcException e) when(e.Status==8){Fail(e);Set(GameLink.Waiting);}
             catch(OperationCanceledException) when(cancel.IsCancellationRequested){break;}
-            catch(Exception e) when(e is GrpcException or HttpRequestException or IOException or InvalidDataException or OperationCanceledException){Set(GameLink.Waiting);}
+            catch(Exception e) when(e is GrpcException or HttpRequestException or IOException or InvalidDataException or OperationCanceledException){Fail(e);Set(GameLink.Waiting);}
             try{await Task.Delay(pause,cancel);}catch(OperationCanceledException){break;}
         }
         Set(GameLink.Off);

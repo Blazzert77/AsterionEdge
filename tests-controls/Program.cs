@@ -113,6 +113,15 @@ Test("The game is found wherever it is installed",()=>{
  Check(GameFolders.BranchOf(Path.Combine(mine,"Bin64","StarCitizen.exe"))==mine&&GameFolders.BranchOf(Path.Combine(disk,"a","b.exe"))==null&&GameFolders.BranchOf(null)==null);Directory.Delete(disk,true);
  Check(Asterion.Core.Telemetry.Passphrase.InConfig("r_x = 1\r\nserver.game.telemetry.passphrase = abc 1\r\n")=="abc 1"&&Asterion.Core.Telemetry.Passphrase.InConfig("con_restricted=0")==null);
 });
+Test("Journal: useful, without any secret",()=>{
+ engine.Config.TelemetryPassphrase="ma phrase secrète";engine.Config.Tablets.Add(new(){Id="a1b2c3d4",Name="Tab",Secret="00112233445566778899aabbccddeeff"});engine.Log.Write("ERROR test ma phrase secrète "+engine.Config.Token);
+ string text=Journal.Build(engine);Check(text.Contains("CE QUI SEMBLE BLOQUER")&&text.Contains(Engine.CurrentVersion)&&text.Contains("ERROR test"));
+ foreach(var s in new[]{"phrase secrète",engine.Config.Token,"a1b2c3d4","00112233445566778899aabbccddeeff"})Check(!text.Contains(s,StringComparison.OrdinalIgnoreCase),s);
+ Check(Journal.Clean(@"C:\Users\Jean Dupont\AppData x 00112233445566778899aabbccddeeff v_weapon_countermeasure_decoy_launch",[])==@"C:\Users\[toi]\AppData x [retiré] v_weapon_countermeasure_decoy_launch");
+ var options=string.Join("|",Journal.TelemetryOptions("<A><Attr name='GameTelemetryPassphrase' value='abc'/><Attr name='GameTelemetry' value='1'/><Attr name='Autre' value='2'/></A>"));Check(options.Contains("présente")&&options.Contains("GameTelemetry = 1")&&!options.Contains("abc")&&!options.Contains("Autre"),options);
+ engine.Config.TelemetryPassphrase="";engine.Config.Tablets.Clear();
+});
+Test("Own colours are checked and saved together",()=>{engine.SetLook("{\"accent\":\"#FF00AA\",\"background\":\"#100008\",\"panel\":\"#300018\"}");Check(engine.Config is {Theme:"custom",Accent:"#FF00AA",Panel:"#300018"});try{engine.SetLook("{\"accent\":\"red\",\"background\":\"#100008\",\"panel\":\"#300018\"}");Check(false);}catch(ArgumentException){}engine.SetTheme("nebula");});
 Console.WriteLine($"{passed} passed, {failed} failed");return failed==0?0:1;
 
 sealed class Fake(Func<HttpRequestMessage,byte[]> answer):HttpMessageHandler
