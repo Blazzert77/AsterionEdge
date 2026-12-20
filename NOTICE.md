@@ -4,6 +4,8 @@ Asterion Edge est un projet de fan **indépendant, non officiel**, ni approuvé 
 
 Le Companion utilise le service de télémétrie local que RSI met à disposition des développeurs (Star Citizen 5.0). La lecture des données est une réécriture en C# d’après les schémas publics `api.proto` et `types.proto` du [Star Citizen SDK](https://github.com/cig-oss/starcitizen-sdk) (v5.0). Conditions : `LICENSES/LicenseRef-StarCitizen-Developer-Terms.txt`.
 
+L’affichage automatique sur le Xeneon utilise Microsoft Edge WebView2 (`LICENSES/Microsoft.Web.WebView2.txt`).
+
 Aucune icône, image ou police du jeu n’est incluse. Les symboles sont dessinés pour Asterion.
 
 ## Tes données
