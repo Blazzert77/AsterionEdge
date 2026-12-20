@@ -34,7 +34,7 @@ public sealed class MainForm : Form
         var body=new FlowLayoutPanel(){Dock=DockStyle.Fill,FlowDirection=FlowDirection.TopDown,WrapContents=false,AutoScroll=true,Padding=new(16)};
         Controls.Add(body);Controls.Add(status);
         body.Controls.Add(new Label(){Text="AUTO-DÉTECTION STAR CITIZEN · normalement aucune action n’est nécessaire",AutoSize=true});
-        path.Text=e.Config.StarCitizenPath;branch.Items.AddRange(["LIVE","PTU","EPTU"]);branch.SelectedItem=e.Config.Branch;
+        path.Text=e.Config.StarCitizenPath;branch.Items.AddRange(GameFolders.Branches);branch.SelectedItem=e.Config.Branch;
         var row=new FlowLayoutPanel(){AutoSize=true};row.Controls.Add(path);row.Controls.Add(branch);body.Controls.Add(row);
         AddButtons(body,("Détecter les dossiers",Detect),("Parcourir…",Browse),("Appliquer",Apply));
         AddButtons(body,("Importer profil XML…",Import),("Réanalyser bindings",()=>e.Rescan()),("Configurer commandes…",BindingsEditor));

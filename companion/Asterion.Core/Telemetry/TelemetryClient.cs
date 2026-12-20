@@ -13,6 +13,8 @@ public static class Passphrase
 {
     public static string? Find(string branchPath)
     {
+        // A passphrase set in user.cfg replaces the one of the options.
+        try{string cfg=Path.Combine(branchPath,"user.cfg");if(File.Exists(cfg)&&InConfig(File.ReadAllText(cfg)) is {} set)return set;}catch(Exception e) when(e is IOException or UnauthorizedAccessException){}
         string clients=Path.Combine(branchPath,"USER","Client");
         if(!Directory.Exists(clients))return null;
         try
@@ -26,6 +28,11 @@ public static class Passphrase
             }
         }
         catch(Exception e) when(e is IOException or UnauthorizedAccessException){}
+        return null;
+    }
+    public static string? InConfig(string text)
+    {
+        foreach(var line in text.Split('\n')){int at=line.IndexOf('=');if(at>0&&line[..at].Trim().Equals("server.game.telemetry.passphrase",StringComparison.OrdinalIgnoreCase))return Valid(line[(at+1)..].Trim().Trim('"'));}
         return null;
     }
     public static string? In(string xml)

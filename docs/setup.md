@@ -56,6 +56,7 @@ Le cockpit s’affiche quand tu montes dans un vaisseau, et passe « À pied » 
 
 - **Rien ne s’affiche** : vérifie que l’icône Asterion est près de l’horloge, sinon relance-le depuis le menu Démarrer.
 - **Le cockpit reste vide** : vérifie que la télémétrie est activée (étape 3).
+- **« Télémétrie pas encore activée » alors qu’elle l’est** : ouvre Asterion près de l’horloge, clique sur « Parcourir… », choisis ton dossier StarCitizen (celui qui contient LIVE), puis « Appliquer ». Ne copie jamais le dossier `AsterionEdge` d’un autre PC : il contient ses réglages et ses clés.
 - **Un bouton ne fait rien** : recharge le profil de touches (étape 3). Star Citizen doit être la fenêtre active.
 - **« SANS EFFET EN JEU »** : la touche est partie, mais le jeu n’a rien changé. Ton vaisseau n’a peut-être pas cette fonction.
 - **Star Citizen est lancé en administrateur** : lance aussi Asterion en administrateur, sinon Windows bloque les touches.

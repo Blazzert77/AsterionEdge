@@ -84,7 +84,7 @@ public sealed class Config
         }
         // Schema 3: alerts are amber and red. Maker colours (amber for Drake) hid them, so they start off; the setting remains.
         if(c.CommandSchema<3){c.ManufacturerColors=false;c.CommandSchema=3;}
-        if(!new[]{"LIVE","PTU","EPTU"}.Contains(c.Branch,StringComparer.OrdinalIgnoreCase)) c.Branch="LIVE"; else c.Branch=c.Branch.ToUpperInvariant();
+        if(!GameFolders.Branches.Contains(c.Branch,StringComparer.OrdinalIgnoreCase)) c.Branch="LIVE"; else c.Branch=c.Branch.ToUpperInvariant();
         c.Port=Math.Clamp(c.Port,1024,65535); c.HoldDuration=Math.Clamp(c.HoldDuration,1500,3000);
         if((c.Token?.Length??0)<32) c.Token=Convert.ToHexString(RandomNumberGenerator.GetBytes(24));
         static bool Color(string v)=>System.Text.RegularExpressions.Regex.IsMatch(v??"","^#[0-9a-fA-F]{6}$");

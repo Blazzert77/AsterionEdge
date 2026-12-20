@@ -4,6 +4,7 @@
 - « PASSER EN MODE COMBAT » fait repasser le vaisseau en SCM et ouvre la page Combat, avec les leurres et les brouilleurs.
 - Si tu repasses en SCM alors que le missile arrive encore, l’alerte revient avec les leurres.
 - **Puissance** : radar, quantum, survie et générateur sont visibles en entier, sans faire défiler. Star Citizen n’a aucune touche pour régler leur puissance : c’est leur état, pas des boutons.
+- **« Télémétrie pas encore activée » alors qu’elle l’est** : Asterion ne trouvait le jeu que dans les dossiers habituels. Il le trouve maintenant où qu’il soit, même avec plusieurs installations. S’il n’y arrive pas, il le dit clairement.
 
 Tu as la 0.4.2 ? Touche « MISE À JOUR » sur le cockpit, rien d’autre à faire.
 

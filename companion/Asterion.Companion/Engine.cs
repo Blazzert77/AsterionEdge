@@ -70,8 +70,9 @@ public sealed class Engine : IDisposable
         Config=config;Tablets=new(config,Gate);
         if(string.IsNullOrWhiteSpace(Config.StarCitizenPath))
         {
-            var found=DetectFolders();
-            if(found.Count==1){Config.StarCitizenPath=found[0];Config.Branch=new[]{"LIVE","PTU","EPTU"}.First(b=>Directory.Exists(Path.Combine(found[0],b)));Config.Save();}
+            // Quick places only; the disks are searched in the background if the game is not there.
+            var found=GameFolders.All(false);
+            if(found.Count>0){Config.StarCitizenPath=Directory.GetParent(found[0])!.FullName;Config.Branch=Path.GetFileName(found[0]).ToUpperInvariant();Config.Save();}
         }
         Actions=JsonSerializer.Deserialize<Catalog>(File.ReadAllText(Path.Combine(AppContext.BaseDirectory,"Mappings","4.10.json")),Config.Json)!.Actions;
         string defaultsPath=Path.Combine(AppContext.BaseDirectory,"Mappings","4.10-default-keyboard.json");
@@ -141,7 +142,7 @@ public sealed class Engine : IDisposable
         lock(Gate)
         {
             var f=Simulation?demo:Telemetry.State==GameLink.Live?shown:null;
-            return CockpitView.Build(f,Simulation?"Simulation":Telemetry.State.ToString(),f==null?"":SuggestedPage(),f==null?[]:cockpit.Alerts,Simulation?265:Config.PeakSpeeds.GetValueOrDefault(shipKey),Telemetry.State==GameLink.Live&&Telemetry.Actions.Count>0,lastShip,missions.Entries,ignored.ToArray());
+            return CockpitView.Build(f,Simulation?"Simulation":Running&&NoFolder?"NoFolder":Telemetry.State.ToString(),f==null?"":SuggestedPage(),f==null?[]:cockpit.Alerts,Simulation?265:Config.PeakSpeeds.GetValueOrDefault(shipKey),Telemetry.State==GameLink.Live&&Telemetry.Actions.Count>0,lastShip,missions.Entries,ignored.ToArray());
         }
     }
     public void DismissAlert(string id){lock(Gate)cockpit.Dismiss(id);CockpitChanged?.Invoke();}
@@ -155,16 +156,25 @@ public sealed class Engine : IDisposable
     /// <summary>Some game builds answer FAILED to every official action. After three refusals and no success, the keyboard is used alone until the next connection.</summary>
     bool OfficialRefused=>officialRefusals>=3&&!officialWorks;
     GameAction? Official(string id)=>!Simulation&&!OfficialRefused&&Telemetry.State==GameLink.Live&&official.TryGetValue(id,out var name)&&Telemetry.Actions.TryGetValue(name,out var action)?action:null;
-    public static List<string> DetectFolders()
+    public static List<string> DetectFolders()=>GameFolders.All(true).Select(b=>Directory.GetParent(b)!.FullName).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+    /// <summary>The saved folder is missing, or was copied from another PC.</summary>
+    public bool NoFolder=>string.IsNullOrWhiteSpace(Config.StarCitizenPath)||!Directory.Exists(BranchPath);
+    void UseBranch(string branch)
     {
-        HashSet<string> paths=new(StringComparer.OrdinalIgnoreCase);
-        foreach(var drive in DriveInfo.GetDrives().Where(d=>d.IsReady && d.DriveType==DriveType.Fixed))
-        foreach(string relative in new[]{"StarCitizen","Roberts Space Industries/StarCitizen","Program Files/Roberts Space Industries/StarCitizen","Games/StarCitizen","Games/Roberts Space Industries/StarCitizen"})
-        {
-            string p=Path.Combine(drive.RootDirectory.FullName,relative.Replace('/',Path.DirectorySeparatorChar));
-            if(new[]{"LIVE","PTU","EPTU"}.Any(b=>Directory.Exists(Path.Combine(p,b)))) paths.Add(p);
-        }
-        return paths.ToList();
+        string root=Directory.GetParent(branch)!.FullName,name=Path.GetFileName(branch).ToUpperInvariant();
+        if(string.Equals(Config.StarCitizenPath,root,StringComparison.OrdinalIgnoreCase)&&Config.Branch==name)return;
+        Config.StarCitizenPath=root;Config.Branch=name;Config.BindingProfile="";Config.Save();machine.Reset();feedback.Reset();Ship=null;Location=null;Shard=null;Log.Write("Game folder found: "+name);Rescan();if(!Simulation)RestoreContextFromLog();
+    }
+    DateTime nextSearch=DateTime.MinValue;bool searching;
+    void SearchFolder()
+    {
+        if(searching||Simulation||!NoFolder||DateTime.UtcNow<nextSearch)return;
+        searching=true;nextSearch=DateTime.UtcNow.AddMinutes(2);
+        _=Task.Run(()=>{
+            try{var found=GameFolders.All(true);lock(Gate)if(found.Count>0&&NoFolder)UseBranch(found[0]);}
+            catch(Exception e) when(e is IOException or UnauthorizedAccessException or ArgumentException){Log.Write("Folder search failed: "+e.GetType().Name);}
+            finally{searching=false;}
+        });
     }
     public void Rescan()
     {
@@ -537,17 +547,8 @@ public sealed class Engine : IDisposable
                     var processes=Process.GetProcessesByName("StarCitizen"); bool running=processes.Length>0;
                     try
                     {
-                        if(processes.Length==1)
-                        {
-                            string? exe=processes[0].MainModule?.FileName;
-                            var branch=exe==null?null:Directory.GetParent(Path.GetDirectoryName(exe)!)?.FullName;
-                            if(branch!=null && new[]{"LIVE","PTU","EPTU"}.Contains(Path.GetFileName(branch).ToUpperInvariant()))
-                            {
-                                string root=Directory.GetParent(branch)!.FullName;
-                                if(Config.StarCitizenPath!=root||Config.Branch!=Path.GetFileName(branch))
-                                {Config.StarCitizenPath=root;Config.Branch=Path.GetFileName(branch);Config.BindingProfile="";Config.Save();machine.Reset();feedback.Reset();Ship=null;Location=null;Shard=null;Rescan();if(!Simulation)RestoreContextFromLog();}
-                            }
-                        }
+                        if(processes.Length==1&&GameFolders.BranchOf(GameFolders.ProcessPath(processes[0].Id)) is {} branch)UseBranch(branch);
+                        SearchFolder();
                     }catch(System.ComponentModel.Win32Exception) { }catch(InvalidOperationException) { }
                     finally { foreach(var p in processes)p.Dispose(); }
                     if(running!=Running) { Running=running;feedback.Reset();if(!Simulation){machine.Reset();Ship=null;Location=null;Shard=null;ActiveMission=null;missions.Clear();lastShip=null;SessionEarnings=running?0:null;SessionCashflow=running?0:null;}Add(running?"Star Citizen démarré":"Star Citizen arrêté","PROCESS");if(running&&!Simulation)RestoreContextFromLog(); }
