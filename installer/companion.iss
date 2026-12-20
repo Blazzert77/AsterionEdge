@@ -1,7 +1,7 @@
 ﻿[Setup]
 AppId={{A2F76126-939A-469D-B42B-EE817F8B4210}
 AppName=Asterion Edge Companion
-AppVersion=0.4.3
+AppVersion=0.4.4
 AppPublisher=Asterion Project
 DefaultDirName={localappdata}\Programs\AsterionEdge
 DefaultGroupName=Asterion Edge
@@ -9,7 +9,7 @@ PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 OutputDir=..\release
-OutputBaseFilename=AsterionEdge-Setup-v0.4.3
+OutputBaseFilename=AsterionEdge-Setup-v0.4.4
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
@@ -25,14 +25,14 @@ Type: files; Name: "{app}\asterion-star-citizen-cockpit-v*.icuewidget"
 
 [Files]
 Source: "..\release\Companion\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
-Source: "..\asterion-star-citizen-cockpit-v0.4.3.icuewidget"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\asterion-star-citizen-cockpit-v0.4.4.icuewidget"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\docs\setup.md"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
 Name: "{group}\Asterion Edge Companion"; Filename: "{app}\SC-Xeneon-Companion.exe"
 Name: "{group}\Asterion Edge — Simulation"; Filename: "{app}\SC-Xeneon-Companion.exe"; Parameters: "--simulate"
 Name: "{group}\Connecter une tablette"; Filename: "http://127.0.0.1:32147/tablet"
-Name: "{group}\Importer le widget iCUE"; Filename: "{app}\asterion-star-citizen-cockpit-v0.4.3.icuewidget"
+Name: "{group}\Importer le widget iCUE"; Filename: "{app}\asterion-star-citizen-cockpit-v0.4.4.icuewidget"
 Name: "{group}\Désinstaller Asterion Edge"; Filename: "{uninstallexe}"
 
 [Registry]
@@ -41,7 +41,7 @@ Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: 
 [Run]
 Filename: "{app}\SC-Xeneon-Companion.exe"; Parameters: "--background"; Description: "Démarrer Asterion en arrière-plan"; Flags: nowait postinstall skipifsilent; Tasks: not tablette
 Filename: "{app}\SC-Xeneon-Companion.exe"; Parameters: "--background --tablet"; Description: "Démarrer Asterion et connecter la tablette"; Flags: nowait postinstall skipifsilent; Tasks: tablette
-Filename: "{app}\asterion-star-citizen-cockpit-v0.4.3.icuewidget"; Description: "Importer le widget Asterion dans iCUE"; Flags: shellexec postinstall skipifsilent; Tasks: xeneon
+Filename: "{app}\asterion-star-citizen-cockpit-v0.4.4.icuewidget"; Description: "Importer le widget Asterion dans iCUE"; Flags: shellexec postinstall skipifsilent; Tasks: xeneon
 
 [Code]
 { /UPDATE=1 is given by the Companion when the player presses "Mettre à jour": it closes, this installer waits for it, then starts it again. }

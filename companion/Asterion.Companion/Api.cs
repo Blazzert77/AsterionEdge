@@ -193,9 +193,9 @@ public sealed class Api(Engine engine)
                         case "combatMode": engine.SetCombatMode(id);break;
                         case "autoPage": engine.SetAutoPage(id=="1");break;
                         case "simulate": if(!engine.Simulation)throw new InvalidOperationException("Simulation inactive");engine.Simulate(id);break;
-                        case "openUpdate" or "openTablet" when tablet:throw new InvalidOperationException("À faire sur le PC");
-                        case "openUpdate": engine.OpenUpdate();break;
-                        case "installUpdate": engine.InstallUpdate();break;
+                        case "openTablet" when tablet:throw new InvalidOperationException("À faire sur le PC");
+                        // "openUpdate" comes from pages older than 0.4.4, where the settings button opened GitHub.
+                        case "openUpdate" or "installUpdate": engine.InstallUpdate();break;
                         case "openTablet": engine.OpenPage("/tablet");break;
                         case "test": engine.TestSignal();break;
                         case "ping":queue.Writer.TryWrite(new{type="pong"});break;

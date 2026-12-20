@@ -243,8 +243,9 @@ const w=el('div','c-warn');on(()=>{const e=air();cls(w,'c-warn'+(e.level?' '+e.l
     for(const t of ['Dans le jeu : Options > Keybindings > Advanced Controls Customization > Control Profiles','Choisis « Asterion », coche le clavier, puis charge. À refaire quand Asterion a ajouté des touches'])o.append(el('li','',t));
     add(tx,el('b','','Profil de touches à charger dans le jeu'),o,el('span','dt','Tes touches actuelles sont gardées dedans, et une copie est sauvegardée. Si « Asterion » n’est pas dans la liste, relance le jeu.'));
     const c=el('button','c-act p','COMPRIS');c.onclick=()=>{keysOpen=false;refresh();};add(box,tx,c);on(()=>hide(box,!keysOpen));parent.append(box);}
+  const install=()=>{updateOpen=true;refresh();link.send('installUpdate').catch(e=>toast(e.message));};
   function updateBox(parent){const box=el('div','c-alert keys');box.setAttribute('role','dialog');const tx=el('div','tx'),h=el('b'),t=el('span','dt');add(tx,h,t);
-    const go=el('button','c-act p','METTRE À JOUR'),later=el('button','c-act','PLUS TARD');go.onclick=()=>link.send('installUpdate').catch(e=>toast(e.message));later.onclick=()=>{updateOpen=false;refresh();};add(box,tx,go,later);
+    const go=el('button','c-act p','METTRE À JOUR'),later=el('button','c-act','PLUS TARD');go.onclick=install;later.onclick=()=>{updateOpen=false;refresh();};add(box,tx,go,later);
     on(()=>{const u=state?.update||{};if(!u.available&&!u.step)updateOpen=false;hide(box,!updateOpen);text(h,u.step==='download'?'Téléchargement : '+u.percent+' %':u.step==='install'?'Installation…':'Asterion '+(u.latest||'')+' est disponible');
       text(t,u.step?'Le cockpit va se couper un instant, puis revenir tout seul.':u.error?u.error:'Tu as la '+(u.current||'')+'. Asterion télécharge la nouvelle version, l’installe et redémarre. Tes réglages sont gardés.');hide(go,!!u.step);hide(later,!!u.step);});parent.append(box);}
   // In NAV the ship cannot drop decoys: the missile is only announced, for five seconds. Back in SCM, the banner returns with the decoys.
@@ -319,5 +320,5 @@ const w=el('div','c-warn');on(()=>{const e=air();cls(w,'c-warn'+(e.level?' '+e.l
     root.dataset.fit=wide?'wide':'tab '+key;if(key!==fitted){fitted=key;built='';refresh();}
   }
   addEventListener('resize',fit);fit();
-  return{data(v){d=v;refresh();},state(s,c){state=s;connected=c;if(!c)d={link:'Off'};refresh();},show(v){root.hidden=!v;if(v){built='';refresh();}},toast,released(){refresh();},fps(v){if(v!==icueFps){icueFps=v;refresh();}}};
+  return{update:install,data(v){d=v;refresh();},state(s,c){state=s;connected=c;if(!c)d={link:'Off'};refresh();},show(v){root.hidden=!v;if(v){built='';refresh();}},toast,released(){refresh();},fps(v){if(v!==icueFps){icueFps=v;refresh();}}};
 };

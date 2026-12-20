@@ -12,7 +12,7 @@ if not exist "%~dp0scripts\build.ps1" (
   exit /b 1
 )
 
-set "ASTERION_VERSION=0.4.3"
+set "ASTERION_VERSION=0.4.4"
 set "DOTNET_EXE=%ProgramFiles%\dotnet\dotnet.exe"
 
  echo.

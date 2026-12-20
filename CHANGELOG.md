@@ -1,3 +1,7 @@
+# 0.4.4 — Mise à jour depuis les Réglages
+
+Le bouton des Réglages installe la mise à jour au lieu d’ouvrir GitHub. Voir [les notes](docs/release-0.4.4.md).
+
 # 0.4.3 — Missile en mode NAV
 
 Bandeau court sans leurres en navigation, avec passage en mode combat. Voir [les notes](docs/release-0.4.3.md).
