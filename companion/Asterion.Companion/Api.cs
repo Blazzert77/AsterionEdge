@@ -14,7 +14,7 @@ namespace Asterion.Companion;
 public sealed class Api(Engine engine)
 {
     WebApplication? app,lan;readonly SemaphoreSlim lanGate=new(1,1);int lanClients;string lanError="",lastOrigin="?";
-    static readonly string[] WidgetFiles=["index.html","boot.js","style.css","cockpit.css","cockpit.js","app.js","tablet.css","tablet.js","icon.svg"];
+    static readonly string[] WidgetFiles=["index.html","boot.js","style.css","cockpit.css","cockpit.js","app.js","tablet.css","tablet.js","icon.svg","three.bundle.js","hologram.js"];
     static string Base(string folder,string file)=>Path.Combine(AppContext.BaseDirectory,folder,file);
     const string AppleHead="""<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Asterion"><meta name="apple-mobile-web-app-status-bar-style" content="black"><link rel="apple-touch-icon" href="icon.png">""";
     static string Mime(string file)=>Path.GetExtension(file) switch{".css"=>"text/css",".js"=>"text/javascript",".svg"=>"image/svg+xml",".png"=>"image/png",".apk"=>"application/vnd.android.package-archive",_=>"text/html; charset=utf-8"};
@@ -45,6 +45,7 @@ public sealed class Api(Engine engine)
             }catch(Exception e) when(e is JsonException or KeyNotFoundException or ArgumentException or InvalidOperationException){return Results.Json(new{error=e.Message},statusCode:400);}
         });
         app.Map("/events",(HttpContext c)=>Socket(c,false));
+        app.MapGet("/hologram/{cls}",(HttpContext c,string cls)=>Hologram(c,cls));
         foreach(var file in WidgetFiles)app.MapGet(file=="index.html"?"/":"/"+file,()=>Results.File(Base("widget",file),Mime(file)));
         // Page used on this PC only, to connect a tablet.
         app.MapGet("/tablet",()=>Results.File(Base("tablet","connect.html"),Mime("connect.html")));
@@ -91,10 +92,21 @@ public sealed class Api(Engine engine)
             site.MapGet("/icon.png",()=>Results.File(Base("tablet","icon.png"),"image/png"));
             site.MapGet("/asterion-edge-tablette.apk",()=>File.Exists(Base("tablet","asterion-edge-tablette.apk"))?Results.File(Base("tablet","asterion-edge-tablette.apk"),Mime(".apk"),"asterion-edge-tablette.apk"):Results.NotFound());
             site.Map("/events",(HttpContext c)=>Socket(c,true));
+            site.MapGet("/hologram/{cls}",(HttpContext c,string cls)=>Hologram(c,cls));
             try{await site.StartAsync();lan=site;lanError="";engine.Log.Write($"Tablet access open on port {engine.Config.TabletPort}");}
             catch(IOException e){await site.DisposeAsync();lanError="Port "+engine.Config.TabletPort+" déjà utilisé sur ce PC";engine.Log.Write("Tablet access not opened: "+e.Message);}
         }
         finally{lanGate.Release();}
+    }
+    /// <summary>The player's own hologram for a ship class, read from %LocalAppData%\AsterionEdge\hologrammes. 404 when there is none:
+    /// the cockpit then draws Asterion's own model. Never readable by a web site opened in a browser.</summary>
+    IResult Hologram(HttpContext c,string cls)
+    {
+        string origin=c.Request.Headers.Origin.ToString();
+        if(Uri.TryCreate(origin,UriKind.Absolute,out var site)&&(site.Scheme is "http" or "https")&&!site.IsLoopback&&origin!=$"http://{c.Request.Host}")return Results.StatusCode(403);
+        if(origin!="")c.Response.Headers.AccessControlAllowOrigin=origin;
+        var path=Holograms.Find(Holograms.Folder,cls);
+        return path==null?Results.NotFound():Results.File(path,"model/gltf-binary");
     }
     bool Authorized(HttpContext c)=>!engine.Config.RequirePairing || TokenEquals(c.Request.Headers.Authorization.ToString(),"Bearer "+engine.Config.Token);
     async Task Socket(HttpContext ctx,bool tablet)

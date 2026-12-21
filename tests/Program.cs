@@ -37,6 +37,14 @@ Test("Tail: Game.log recreated with a new session header is read from the start"
  string dir=Path.Combine(Path.GetTempPath(),"asterion-test-"+Guid.NewGuid());Directory.CreateDirectory(dir);string p=Path.Combine(dir,"Game.log");
  try{File.WriteAllText(p,"<2026-09-01> Log started A\nold line\n");using var tail=new LogTail();tail.SetPath(p);Assert(!tail.Read(true).Any());File.Delete(p);Assert(!tail.Read(true).Any());File.WriteAllText(p,"<2026-09-02> Log started B\nfirst\n");var lines=tail.Read(true).ToArray();Assert(lines.Length==2&&lines[1]=="first","got "+string.Join("|",lines));
  File.WriteAllText(p,"<2026-09-03> Log started C, a longer header than before\nnext\n");lines=tail.Read(true).ToArray();Assert(lines.Length==2&&lines[1]=="next","rotation: "+string.Join("|",lines));}finally{Directory.Delete(dir,true);}});
+Test("Holograms: exact name, shorter names, never a path or a bare maker",()=>{
+ string dir=Path.Combine(Path.GetTempPath(),"asterion-test-"+Guid.NewGuid());Directory.CreateDirectory(dir);
+ try{File.WriteAllText(Path.Combine(dir,"drak_cutlass_black.glb"),"x");File.WriteAllText(Path.Combine(dir,"drak.glb"),"x");
+ Assert(Holograms.Find(dir,"DRAK_Cutlass_Black")?.EndsWith("drak_cutlass_black.glb")==true,"exact");
+ Assert(Holograms.Find(dir,"DRAK_Cutlass_Black_PIR")?.EndsWith("drak_cutlass_black.glb")==true,"shorter");
+ Assert(Holograms.Find(dir,"DRAK_Vulture")==null,"bare maker");
+ foreach(var bad in new[]{"../drak_cutlass_black","drak/cutlass","C:\\x","",null})Assert(Holograms.Find(dir,bad)==null,"unsafe "+bad);
+ Assert(Holograms.Find(Path.Combine(dir,"missing"),"drak_cutlass_black")==null,"no folder");}finally{Directory.Delete(dir,true);}});
 if(args.Length>0)Test("Catalog: unique IDs, required pages, guarded risky actions",()=>{using var j=JsonDocument.Parse(File.ReadAllText(args[0]));var actions=j.RootElement.GetProperty("actions").EnumerateArray().ToArray();Assert(actions.Select(a=>a.GetProperty("id").GetString()).Distinct().Count()==actions.Length);foreach(string id in new[]{"power","eject","destruct"})Assert(actions.Single(a=>a.GetProperty("id").GetString()==id).GetProperty("dangerous").GetBoolean());foreach(string page in new[]{"Flight","Combat","FPS","Power","Targeting"})Assert(actions.Any(a=>a.GetProperty("page").GetString()==page));});
 Test("Mouse-device exports: supported side buttons, no invented other inputs",()=>{
  Assert(KeyChord.TryParse("mo1_mouse4",out var a)&&a.MouseButton==1);Assert(KeyChord.TryParse("MO1_MOUSE5",out a)&&a.MouseButton==2);

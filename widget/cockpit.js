@@ -108,6 +108,8 @@ window.AsterionCockpit=(link)=>{
     const g=document.createElementNS(NS,'g');s.append(g);
     const body=path(s,'M160 82 174 130 178 160 236 206 230 222 180 208 176 236 160 246 144 236 140 208 90 222 84 206 142 160 146 130Z','var(--ok)',3,'rgba(0,0,0,.3)');
     add(e,arcs,add(el('div','hull'),hull,el('span','c-k','Vaisseau')));let count=-1,parts=[];
+    // 3D hologram of the ship when the screen can draw it; otherwise the flat outline above stays.
+    const holo=window.AsterionHologram?.create(e);if(holo){e.classList.add('holo');body.style.display='none';}
     on(()=>{
       const f=d.ship?.faces||[];
       if(f.length!==count){count=f.length;g.replaceChildren();arcs.replaceChildren();const mid=count===1?[270]:count===2?[270,90]:[270,90,180,0],half=count===1?178:count===2?80:38;
@@ -115,6 +117,7 @@ window.AsterionCockpit=(link)=>{
         parts=f.slice(0,4).map((_,i)=>{const p=document.createElementNS(NS,'path');p.setAttribute('d',arc(160,168,148,mid[i]-half,mid[i]+half));p.setAttribute('fill','none');p.setAttribute('stroke-width',16);g.append(p);const t=el('div','c-n f');t.style.cssText=pos[i];arcs.append(t);return [p,t];});}
       const off=d.states?.shields===false;
       parts.forEach(([p,t],i)=>{const x=f[i],c=off?'#3a5563':x<.25?'var(--bad)':x<.5?'var(--wa)':'var(--accent)';if(p.style.stroke!==c)p.style.stroke=c;p.setAttribute('class',!off&&x<=.1?'blink':'');text(t,Math.round(x*100));});
+      holo?.update(d);
       const h=d.ship?.health;body.style.stroke=h==null?'var(--mut)':h<.4?'var(--bad)':h<.9?'var(--wa)':'var(--ok)';text(hull,pct(h));
     });return e;
   }
