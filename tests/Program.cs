@@ -43,8 +43,29 @@ Test("Holograms: exact name, shorter names, never a path or a bare maker",()=>{
  Assert(Holograms.Find(dir,"DRAK_Cutlass_Black")?.EndsWith("drak_cutlass_black.glb")==true,"exact");
  Assert(Holograms.Find(dir,"DRAK_Cutlass_Black_PIR")?.EndsWith("drak_cutlass_black.glb")==true,"shorter");
  Assert(Holograms.Find(dir,"DRAK_Vulture")==null,"bare maker");
+ File.WriteAllText(Path.Combine(dir,"personnage.glb"),"x");Assert(Holograms.Find(dir,"personnage")?.EndsWith("personnage.glb")==true,"player");
  foreach(var bad in new[]{"../drak_cutlass_black","drak/cutlass","C:\\x","",null})Assert(Holograms.Find(dir,bad)==null,"unsafe "+bad);
  Assert(Holograms.Find(Path.Combine(dir,"missing"),"drak_cutlass_black")==null,"no folder");}finally{Directory.Delete(dir,true);}});
+Test("Body: injuries in English and French, healed by a med bed, reset at spawn",()=>{
+ var b=new BodyLog();
+ Assert(b.Read("<SHUDEvent_OnNotification> Added notification \"Minor Injury Detected - Left Arm - Tier 1\" [12]"),"en");
+ Assert(b.Read("<SHUDEvent_OnNotification> Added notification \"Blessure détectée - Torse - Niveau 3\" [13]"),"fr");
+ Assert(b.Injuries["leftArm"]==1&&b.Injuries["torso"]==3,"tiers");
+ Assert(!b.Read("Added notification \"Injury Detected - Tail - Tier 2\""),"unknown part");
+ Assert(b.Read("<MED BED HEAL> Actor: Someone ... Perform surgery event Success head: none torso: healed"),"heal with no handle known");
+ Assert(b.Injuries.Count==0,"healed");
+ b.Read("Added notification \"Injury Detected - Right Leg - Tier 2\"");Assert(b.Read("<2026> [CSessionManager::OnClientSpawned] Spawned!"),"spawn");Assert(b.Injuries.Count==0,"spawn clears");});
+Test("Body: only the player's own items, moved and stored",()=>{
+ var b=new BodyLog();
+ Assert(!b.Read("<AttachmentReceived> Player[Me] Attachment[a, behr_rifle_ballistic_01, 101] Status[x] Port[weapon_attach_hand_right]"),"no handle yet");
+ b.Read("<AccountLoginCharacterStatus_Character> Character: createdAt 1 - updatedAt 2 - geid 3 - accountId 4 - name Me - state STATE_CURRENT Handle[Me]");
+ Assert(!b.Read("<AttachmentReceived> Player[Other] Attachment[a, behr_rifle_ballistic_01, 9] Port[wep_stocked_1]"),"other player");
+ Assert(b.Read("<AttachmentReceived> Player[Me] Attachment[a, behr_rifle_ballistic_01, 101] Status[x] Port[wep_stocked_2]"),"stocked");
+ Assert(b.Read("<AttachmentReceived> Player[Me] Attachment[a, behr_rifle_ballistic_01, 101] Status[x] Port[weapon_attach_hand_right]"),"drawn");
+ Assert(b.Items.Count==1&&b.Items.ContainsKey("weapon_attach_hand_right"),"moved, not doubled");
+ Assert(!b.Read("<AttachmentReceived> Player[Me] Attachment[a, optic_x, 7] Port[optics_attach]"),"not carried");
+ Assert(b.Read("<StoreItem> Request[5] store 'x' [101]")&&b.Items.Count==0,"stored");
+ Assert(BodyLog.Pretty("behr_rifle_ballistic_01")=="Behr Rifle Ballistic 01");});
 if(args.Length>0)Test("Catalog: unique IDs, required pages, guarded risky actions",()=>{using var j=JsonDocument.Parse(File.ReadAllText(args[0]));var actions=j.RootElement.GetProperty("actions").EnumerateArray().ToArray();Assert(actions.Select(a=>a.GetProperty("id").GetString()).Distinct().Count()==actions.Length);foreach(string id in new[]{"power","eject","destruct"})Assert(actions.Single(a=>a.GetProperty("id").GetString()==id).GetProperty("dangerous").GetBoolean());foreach(string page in new[]{"Flight","Combat","FPS","Power","Targeting"})Assert(actions.Any(a=>a.GetProperty("page").GetString()==page));});
 Test("Mouse-device exports: supported side buttons, no invented other inputs",()=>{
  Assert(KeyChord.TryParse("mo1_mouse4",out var a)&&a.MouseButton==1);Assert(KeyChord.TryParse("MO1_MOUSE5",out a)&&a.MouseButton==2);

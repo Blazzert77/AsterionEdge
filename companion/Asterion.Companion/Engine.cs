@@ -23,6 +23,7 @@ public sealed class Engine : IDisposable
     public readonly Tablets Tablets;
     public readonly TelemetryClient Telemetry;
     readonly MissionBook missions=new();
+    readonly BodyLog body=new();ItemNames? itemNames;
     object? lastShip;
     Frame? shown; Frame? demo; string shipKey=""; long lastPush;
     /// <summary>Raised at most ten times a second with fresh cockpit data.</summary>
@@ -143,9 +144,11 @@ public sealed class Engine : IDisposable
         lock(Gate)
         {
             var f=Simulation?demo:Telemetry.State==GameLink.Live?shown:null;
-            return CockpitView.Build(f,Simulation?"Simulation":Running&&NoFolder?"NoFolder":Telemetry.State.ToString(),f==null?"":SuggestedPage(),f==null?[]:cockpit.Alerts,Simulation?265:Config.PeakSpeeds.GetValueOrDefault(shipKey),Telemetry.State==GameLink.Live&&Telemetry.Actions.Count>0,lastShip,missions.Entries,ignored.ToArray());
+            return CockpitView.Build(f,Simulation?"Simulation":Running&&NoFolder?"NoFolder":Telemetry.State.ToString(),f==null?"":SuggestedPage(),f==null?[]:cockpit.Alerts,Simulation?265:Config.PeakSpeeds.GetValueOrDefault(shipKey),Telemetry.State==GameLink.Live&&Telemetry.Actions.Count>0,lastShip,missions.Entries,ignored.ToArray(),Kit());
         }
     }
+    /// <summary>Injuries and carried items from Game.log, with the game's own item names when a localization file is installed.</summary>
+    object Kit(){if(itemNames==null&&body.Items.Count>0&&!Simulation)itemNames=ItemNames.Load(BranchPath);return body.View(c=>itemNames?.Find(c));}
     public void DismissAlert(string id){lock(Gate)cockpit.Dismiss(id);CockpitChanged?.Invoke();}
     public void SetCombatMode(string value)
     {
@@ -314,7 +317,7 @@ public sealed class Engine : IDisposable
     {
         lock(Gate)
         {
-            feedback.Reset();cockpit.Reset();demo=null;lastShip=null;missions.Clear();
+            feedback.Reset();cockpit.Reset();demo=null;lastShip=null;missions.Clear();body.Clear();if(scenario!="STOP")body.Demo();
             if(scenario=="STOP") { Simulation=false; machine.Reset();Ship=null;Location=null;Shard=null; Add("Simulation ended","SYSTEM"); }
             else
             {
@@ -425,7 +428,7 @@ public sealed class Engine : IDisposable
     }
     public void RestoreContextFromLog()
     {
-        // Restore context only, never replay rewards, actions or old equipment estimates.
+        // Restore context, contracts and what the player carries (the last spawn resets it); never replay rewards or actions.
         try
         {
             using var stream=new FileStream(LogPath,FileMode.Open,FileAccess.Read,FileShare.ReadWrite|FileShare.Delete);
@@ -434,6 +437,7 @@ public sealed class Engine : IDisposable
             using var reader=new StreamReader(stream);if(truncated)reader.ReadLine();
             while(reader.ReadLine() is { } line)
             {
+                lock(Gate)body.Read(line);
                 var e=GameLog.Parse(line,Config.LogRules);
                 if(e?.MissionId!=null)lock(Gate)missions.Apply(e,Clock(line));
                 if(e?.Context!=null)ApplyContextEvent(e);
@@ -574,11 +578,12 @@ public sealed class Engine : IDisposable
                         SearchFolder();
                     }catch(System.ComponentModel.Win32Exception) { }catch(InvalidOperationException) { }
                     finally { foreach(var p in processes)p.Dispose(); }
-                    if(running!=Running) { Running=running;feedback.Reset();if(!Simulation){machine.Reset();Ship=null;Location=null;Shard=null;ActiveMission=null;missions.Clear();lastShip=null;SessionEarnings=running?0:null;SessionCashflow=running?0:null;}Add(running?"Star Citizen démarré":"Star Citizen arrêté","PROCESS");if(running&&!Simulation)RestoreContextFromLog(); }
+                    if(running!=Running) { Running=running;feedback.Reset();if(!Simulation){machine.Reset();Ship=null;Location=null;Shard=null;ActiveMission=null;missions.Clear();body.Clear();itemNames=null;lastShip=null;SessionEarnings=running?0:null;SessionCashflow=running?0:null;}Add(running?"Star Citizen démarré":"Star Citizen arrêté","PROCESS");if(running&&!Simulation)RestoreContextFromLog(); }
                     tail.SetPath(LogPath);
                     foreach(var line in tail.Read(++tick%10==0))
                     {
                         if(Simulation||!Running)continue;
+                        body.Read(line);
                         var e=GameLog.Parse(line,Config.LogRules); if(e==null)continue;
                         ApplyContextEvent(e);missions.Apply(e,Clock(line));
                         bool live=Telemetry.State==GameLink.Live;

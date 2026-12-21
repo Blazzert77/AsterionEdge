@@ -139,12 +139,19 @@ window.AsterionCockpit=(link)=>{
     return add(p,strip,lamps);
   }
   function footPanel(){
-    const p=el('section','c-panel c-left c-foot');const g=el('div','c-full');g.style.gridTemplateColumns='300px minmax(0,1fr)';g.style.gap='32px';
+    const p=el('section','c-panel c-left c-foot');const g=el('div','c-full');g.style.gridTemplateColumns='210px 300px minmax(0,1fr)';g.style.gap='24px';
+    // Player hologram, with the injuries Game.log reports (tier 1 to 3 per limb).
+    const pilot=el('div','c-pilot'),tags=el('div','c-inj');pilot.append(tags);const holo=window.AsterionHologram?.create(pilot,'body');
+    const LIMB={head:'Tête',torso:'Torse',leftArm:'Bras G.',rightArm:'Bras D.',leftLeg:'Jambe G.',rightLeg:'Jambe D.'};let injKey='';
+    on(()=>{holo?.update(d);const inj=d.kit?.injuries||{},k=JSON.stringify(inj);if(k!==injKey){injKey=k;tags.replaceChildren(...Object.entries(inj).map(([part,t])=>el('span','t'+t,'T'+t+' '+(LIMB[part]||part))));}});
+    g.append(pilot);
 const w=el('div','c-warn');on(()=>{const e=air();cls(w,'c-warn'+(e.level?' '+e.level:''));text(w,e.text);});
     add(g,add(dial(()=>d.body?.health,'Santé %',()=>d.body?.health==null?'—':Math.round(d.body.health*100),'var(--ok)'),sub([['Pouls',()=>d.body?.pulse?d.body.pulse+' bpm':'—'],['Corps',()=>d.body?.temperature==null?'—':num(d.body.temperature)+' °C']])),
       add(el('div','c-bars'),bar('Oxygène',()=>d.body?.oxygen,.3,.2),bar('Faim',()=>d.body?.hunger,.25,.1),bar('Soif',()=>d.body?.thirst,.25,.1),w));
     const s=el('div','c-cells');s.style.gridTemplateColumns='1.65fr .95fr .9fr 1fr 1fr .95fr';add(s,cell('Temp. ambiante',()=>d.body?.outside==null?'—':[num(d.body.outside)+' °C',d.body.outside<-20||d.body.outside>45?'wa':'']),cell('Pression',()=>d.body?num(d.body.pressure)+' atm':'—'),cell('Gravité',()=>d.body?num(d.body.gravity)+' G':'—'),cell('Radiation',()=>d.body?.radiation==null?'—':d.body.radiation>0?[num(d.body.radiation),'wa']:'Aucune'),cell('Armistice',()=>d.armistice==null?'—':d.armistice?['Oui','ok']:'Non'),cell('CrimeStat',()=>[d.crime,d.crime>0?'wa':'ok']));
-    return add(p,g,s);
+    const kit=el('div','c-cells');kit.style.gridTemplateColumns='1fr 1.3fr 1fr 1.3fr';const list=a=>a?.length?a.join(' · '):'—';
+    add(kit,cell('En main',()=>d.kit?.hand||'—'),cell('Armes',()=>list(d.kit?.primary)),cell('Arme de poing',()=>d.kit?.sidearm||'—'),cell('Outils',()=>list(d.kit?.utility)));
+    return add(p,g,s,kit);
   }
   const HELP={Off:['Star Citizen n’est pas lancé','Lance le jeu : le cockpit se remplira tout seul.'],Waiting:['J’attends les données du jeu',null],NoPassphrase:['Télémétrie pas encore activée','Déjà fait ? Ferme bien les options du jeu pour qu’il enregistre, ou relance-le.'],NoFolder:['Dossier de Star Citizen introuvable','Sur le PC, ouvre Asterion près de l’horloge > Parcourir…, choisis ton dossier StarCitizen (celui qui contient LIVE), puis Appliquer.'],Rejected:['Passphrase refusée par le jeu','Elle a changé ou le profil n’est pas à jour. Ouvre puis ferme les options du jeu, ou clique sur « Regenerate » dans les options de télémétrie.'],Stale:['Plus de données du jeu','Le jeu charge ou ne répond plus. Les anciennes valeurs sont masquées exprès.'],Live:['Connecté','En attente de ton personnage.']};
   function helpPanel(){

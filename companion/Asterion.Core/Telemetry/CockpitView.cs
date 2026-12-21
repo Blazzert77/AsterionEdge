@@ -20,13 +20,14 @@ public static class CockpitView
                 ["weapons"]=v.Power?.Weapons,["engines"]=v.Power?.Engines,["shields"]=v.Power?.ShieldGenerators,["coolers"]=v.Power?.Coolers,["power"]=v.Power?.Powerplants,
                 ["transform"]=Out(v.Transformation),["miningmode"]=Is(OperatorMode.Mining),["salvagemode"]=Is(OperatorMode.Salvage),["scan"]=Is(OperatorMode.Scanning)};
     }
-    public static object Build(Frame? f,string link,string page,IReadOnlyList<Alert> alerts,float peakSpeed,bool actions,object? lastShip=null,IReadOnlyList<MissionEntry>? missions=null,IReadOnlyCollection<string>? ignored=null)
+    public static object Build(Frame? f,string link,string page,IReadOnlyList<Alert> alerts,float peakSpeed,bool actions,object? lastShip=null,IReadOnlyList<MissionEntry>? missions=null,IReadOnlyCollection<string>? ignored=null,object? kit=null)
     {
         var v=f?.Vehicle;var a=f?.Actor;var w=f?.Weapons;
         bool foot=v==null;
         return new{
             link,page,alerts,officialActions=actions,ignored=ignored??[],hasVtol=v==null||!v.HasFlight||v.Vtol!=null,
             phase=f?.Phase.ToString(),shard=f?.Shard,fps=f?.Fps is {} fps?(int?)Math.Round(fps):null,ping=f?.Ping is {} ping?(int?)Math.Round(ping):null,loss=f?.PacketLoss is {} loss?(double?)Math.Round(loss,1):null,serverFps=f?.ServerFps is {} sfps?(int?)Math.Round(sfps):null,debug=f?.HasDebug??false,
+            kit,
             lastShip=foot?lastShip:null,missions=missions?.Select(m=>new{m.Id,m.Title,m.State,m.Objective,m.Started}).ToArray()??[],
             ship=v==null?null:new{
                 name=v.Name!=""?v.Name:v.ClassName,maker=v.Manufacturer,ground=v.Type is 2 or 3,landed=v.Landed,speed=F(v.Speed,0),peak=F(Math.Max(peakSpeed,v.Speed),0),

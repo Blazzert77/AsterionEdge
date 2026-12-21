@@ -13,18 +13,20 @@ public static class Holograms
 
     /// <summary>
     /// The model for a ship class as the game names it (DRAK_Cutlass_Black): the exact file first, then shorter names
-    /// (drak_cutlass_black_pirate → drak_cutlass_black → drak_cutlass). Never a bare maker name. null when there is none.
+    /// (drak_cutlass_black_pirate → drak_cutlass_black → drak_cutlass). Never a bare maker name. personnage.glb is the player on foot. null when there is none.
     /// Only plain names are accepted, so no path can leave the folder.
     /// </summary>
     public static string? Find(string folder,string? cls)
     {
         var name=(cls??"").Trim().ToLowerInvariant();
         if(!Safe.IsMatch(name)||!Directory.Exists(folder))return null;
-        for(var n=name;n.Contains('_');n=n[..n.LastIndexOf('_')])
+        for(var n=name;;)
         {
             var path=Path.Combine(folder,n+".glb");
             if(File.Exists(path))return path;
+            int cut=n.LastIndexOf('_');
+            if(cut<=0||!n[..cut].Contains('_'))return null; // stop before a bare maker name
+            n=n[..cut];
         }
-        return null;
     }
 }

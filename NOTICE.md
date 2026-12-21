@@ -12,6 +12,6 @@ L’hologramme 3D utilise three.js et le décodeur meshoptimizer, tous deux sous
 
 ## Tes données
 
-Tout reste sur ce PC : le Companion lit `127.0.0.1:2942` et parle au widget sur `127.0.0.1:32147`. Ton pseudo n’est pas lu. La passphrase est lue dans ton profil du jeu, jamais affichée ni journalisée. Seule connexion extérieure : la recherche de mise à jour sur GitHub (désactivable, `checkForUpdates`).
+Tout reste sur ce PC : le Companion lit `127.0.0.1:2942` et parle au widget sur `127.0.0.1:32147`. Ton pseudo est lu dans `Game.log` uniquement pour reconnaître tes propres armes et outils : il reste en mémoire, jamais affiché, enregistré ni envoyé. La passphrase est lue dans ton profil du jeu, jamais affichée ni journalisée. Seule connexion extérieure : la recherche de mise à jour sur GitHub (désactivable, `checkForUpdates`).
 
 Questions : https://github.com/Blazzert77/AsterionEdge/issues
