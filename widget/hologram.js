@@ -22,11 +22,14 @@ float n3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);
             mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}`;
   const VERT=`varying vec3 vN;varying vec3 vV;varying vec3 vP;
 void main(){vP=position;vN=normalize(normalMatrix*normal);vec4 mv=modelViewMatrix*vec4(position,1.0);vV=normalize(-mv.xyz);gl_Position=projectionMatrix*mv;}`;
+  // Ship-space position: the same spot of the hull keeps the same pattern whatever the attitude or the file's own units.
+  const HOLO_VERT=`uniform mat4 uToShip;varying vec3 vN;varying vec3 vV;varying vec3 vP;
+void main(){vec4 wp=modelMatrix*vec4(position,1.0);vP=(uToShip*wp).xyz;vN=normalize(normalMatrix*normal);vec4 mv=viewMatrix*wp;vV=normalize(-mv.xyz);gl_Position=projectionMatrix*mv;}`;
   function holoMaterial(scale){
     return new THREE.ShaderMaterial({
-      uniforms:{uColor:{value:new THREE.Color('#4cb3ff')},uTime:{value:0},uOpacity:{value:1},uDissolve:{value:0},uFlash:{value:0},uScale:{value:scale}},
-      vertexShader:VERT,
-      fragmentShader:`uniform vec3 uColor;uniform float uTime,uOpacity,uDissolve,uFlash,uScale;varying vec3 vN;varying vec3 vV;varying vec3 vP;${NOISE}
+      uniforms:{uColor:{value:new THREE.Color('#4cb3ff')},uTime:{value:0},uOpacity:{value:1},uDissolve:{value:0},uFlash:{value:0},uDamage:{value:0},uScale:{value:scale},uToShip:{value:new THREE.Matrix4()}},
+      vertexShader:HOLO_VERT,
+      fragmentShader:`uniform vec3 uColor;uniform float uTime,uOpacity,uDissolve,uFlash,uDamage,uScale;varying vec3 vN;varying vec3 vV;varying vec3 vP;${NOISE}
 void main(){
  vec3 q=vP*uScale;
  float nz=n3(q*7.0);
@@ -36,6 +39,18 @@ void main(){
  float scan=0.78+0.22*sin(q.y*90.0-uTime*3.0);
  vec3 c=mix(uColor,vec3(1.0),uFlash*0.55)+edge*vec3(1.0,0.55,0.2)*1.6;
  float a=clamp((0.08+fr*0.9)*scan*uOpacity+edge,0.0,1.0);
+ // Damage: the game gives one figure for the whole hull. Burnt patches spread over the model as it drops,
+ // always on the same spots for a given ship, until the whole hull is red.
+ if(uDamage>0.005){
+  float pn=0.62*n3(q*3.2+vec3(4.1,1.3,7.7))+0.38*n3(q*9.0+vec3(2.9,8.2,0.6));
+  float th=0.78-uDamage*0.62;
+  float burnt=smoothstep(th,th+0.05,pn);
+  float rim=burnt*(1.0-smoothstep(th+0.05,th+0.13,pn));
+  float flick=0.86+0.14*sin(uTime*2.6+pn*22.0);
+  vec3 red=vec3(1.0,0.22,0.27)*(0.6+fr*1.5+rim*1.3)*flick;
+  c=mix(c,red,burnt*0.92);
+  a=max(a,clamp(burnt*(0.16+fr*0.5+rim*0.45)*uOpacity,0.0,1.0));
+ }
  gl_FragColor=vec4(c*a,a);}`,
       transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide});
   }
@@ -135,7 +150,7 @@ void main(){
 
     const s={cls:null,model:null,ownModel:null,ground:null,heading:null,at:0,rate:0,roll:0,pitch:0,yaw:0,target:{roll:0,pitch:0,yaw:0},
       color:new THREE.Color('#4cb3ff'),want:new THREE.Color('#4cb3ff'),health:null,flash:0,faces:[1,1,1,1],armed:[false,false,false,false],burst:[0,0,0,0],
-      shieldsOn:1,qState:'Idle',q:0,dissolve:0,dying:false,threat:0,visible:false,accentAt:0,accent:'#4cb3ff',flip:false};
+      shieldsOn:1,damage:0,shown:0,qState:'Idle',q:0,dissolve:0,dying:false,threat:0,visible:false,accentAt:0,accent:'#4cb3ff',flip:false};
 
     function setModel(obj){
       if(s.model)holder.remove(s.model);s.model=obj;holder.add(obj);
@@ -168,13 +183,13 @@ void main(){
       s.target.yaw=flying?clamp(-s.rate*.25,-14,14)*fade*D:0;
       s.target.pitch=flying?-clamp(Math.atan2(ship.climb||0,Math.max(speed,1))/D,-30,30)*D:0;
       compass.rotation.y=(ship.heading||0)*D;
-      // Hull: colour by state, a flash when it takes damage, and the ship comes apart at zero.
+      // Hull: burnt patches that spread with damage, a flash and a shake on each hit, and the ship comes apart at zero.
       const h=ship.health;
       if(h!=null&&s.health!=null&&h<s.health-.004)s.flash=1;
       if(h===0&&s.health>0&&!s.dying){s.dying=true;burst(new THREE.Vector3(0,.3,0),N,1.4,'#ff8a4d',2.2);}
       if(h!=null&&h>0&&s.dying){s.dying=false;s.dissolve=0;}
       s.health=h;
-      s.want.set(h==null||h>=.9?accent():h>=.4?'#ffb84d':'#ff5a67');
+      s.want.set(accent());s.damage=h==null?0:clamp(1-h,0,1);
       // Shields: order of the game's faces is front, back, left, right (one face: all of it; two: front and back).
       const f=ship.faces||[],n=f.length,faces=n===0?[0,0,0,0]:n===1?[f[0],f[0],f[0],f[0]]:n===2?[f[0],f[1],(f[0]+f[1])/2,(f[0]+f[1])/2]:[f[0],f[1],f[2],f[3]];
       s.shieldsOn=d.states?.shields===false||n===0?0:1;
@@ -194,10 +209,10 @@ void main(){
       if(document.hidden||!s.visible||now-last<33)return;
       const dt=Math.min(.1,(now-last)/1000);last=now;t+=dt;const calm=still.matches,k=calm?1:1-Math.exp(-dt*4);size();
       s.roll+=(s.target.roll-s.roll)*k;s.pitch+=(s.target.pitch-s.pitch)*k;s.yaw+=(s.target.yaw-s.yaw)*k;
-      rig.rotation.set(s.pitch,s.yaw+(calm?0:Math.sin(t*.25)*.06),s.roll,'YXZ');rig.position.y=calm?0:Math.sin(t*1.1)*.025;
+      rig.rotation.set(s.pitch,s.yaw+(calm?0:Math.sin(t*.25)*.06),s.roll,'YXZ');rig.position.y=calm?0:Math.sin(t*1.1)*.025;const shake=calm?0:s.flash*.04;rig.position.x=Math.sin(t*57)*shake;rig.position.z=Math.cos(t*43)*shake;
       s.color.lerp(s.want,calm?1:.08);s.flash=Math.max(0,s.flash-dt*2.5);
       if(s.dying)s.dissolve=Math.min(1.05,s.dissolve+dt/2.4);
-      const mat=s.model?.userData.mat;if(mat){const u=mat.uniforms;u.uTime.value=t;u.uColor.value.copy(s.color);u.uFlash.value=s.flash;u.uDissolve.value=s.dissolve;u.uOpacity.value=.9+(calm?0:Math.sin(t*7)*.04);}
+      const mat=s.model?.userData.mat;if(mat){const u=mat.uniforms;s.model.updateMatrixWorld(true);u.uToShip.value.copy(s.model.matrixWorld).invert();u.uTime.value=t;u.uColor.value.copy(s.color);u.uFlash.value=s.flash;u.uDissolve.value=s.dissolve;s.shown+=(s.damage-s.shown)*(calm?1:Math.min(1,dt*3));u.uDamage.value=s.shown;u.uOpacity.value=.9+(calm?0:Math.sin(t*7)*.04);}
       const su=shieldMat.uniforms;su.uTime.value=t;su.uColor.value.set(accent());su.uOn.value+=(s.shieldsOn-su.uOn.value)*k;
       for(let i=0;i<4;i++){s.burst[i]=Math.max(0,s.burst[i]-dt*1.3);}
       su.uFaces.value.set(...s.faces.map(x=>s.dying?0:x));su.uBurst.value.set(...s.burst);

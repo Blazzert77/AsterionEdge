@@ -12,7 +12,7 @@ Ce dossier n’est jamais dans le dépôt ni dans l’installateur : Asterion le
 ## Ce qu’il montre
 
 - **Inclinaison** dans les virages et **cabré / piqué** en montée et descente. Le jeu n’envoie ni tangage ni roulis : c’est calculé à partir du cap, de la vitesse et de la vitesse verticale.
-- **Couleur de la coque** : normale, orange sous 90 %, rouge sous 40 %, éclair blanc à chaque dégât. Le jeu donne l’état global, pas pièce par pièce.
+- **Dégâts** : des zones brûlées rouges apparaissent sur la coque et s’étendent à mesure qu’elle baisse (un bout d’aile, le nez…), toujours aux mêmes endroits pour un vaisseau donné, jusqu’au vaisseau entièrement rouge. Éclair et secousse à chaque coup. Le jeu ne donne qu’un chiffre pour toute la coque : l’emplacement des zones est donc visuel, pas la vraie pièce touchée.
 - **Boucliers** : une bulle par face (avant, arrière, gauche, droite) qui éclate en rouge quand une face tombe.
 - **Saut quantique** : anneaux pendant l’alignement, qui s’emballent pendant le voyage.
 - **Destruction** : le vaisseau se désintègre à 0 %.
